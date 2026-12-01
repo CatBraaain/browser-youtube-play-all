@@ -13,9 +13,8 @@ let pageEpoch = 0;
 let uiEpoch = 0;
 
 export function advancePageEpoch(): number {
-  const next = ++pageEpoch;
-  uiEpoch = next;
-  return next;
+  uiEpoch += 1;
+  return ++pageEpoch;
 }
 
 export function currentPageEpoch(): number {
