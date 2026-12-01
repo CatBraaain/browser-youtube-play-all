@@ -417,6 +417,11 @@ export class PlayAllJourney {
     const button = this.button(audience, sort);
     this.destinationHref = new URL((await button.getAttribute("href"))!, this.page.url());
     const since = await this.watcher.captureNavigationBaseline();
+    // Armed before the click (see holdDestinationSelection) and awaited once
+    // the destination navigation has ended. The no-op catch keeps a failed
+    // click from leaving the hold's eventual rejection unhandled.
+    const held = this.holdDestinationSelection();
+    held.catch(() => {});
     const popupListener = (page: Page) => {
       this.popup = page;
     };
@@ -439,9 +444,53 @@ export class PlayAllJourney {
         expectedUrl: new RegExp(`[?&]list=${this.destinationHref.searchParams.get("list")}(?:&|$)`),
         timeout: 60_000,
       });
+      await held;
     } finally {
       this.page.off("popup", popupListener);
     }
+  }
+
+  // Holds the playlist selection on the pressed row while the destination is
+  // checked and captured, by pausing the destination player from inside the
+  // page each time YouTube starts it. The @Apple Shorts / Oldest destination
+  // is a 16-second Short: when it ends, playlist autoplay moves the selection
+  // to the next row (observed 2026-12-01, headless Chrome), which fails the
+  // selected-row checks and shifts the screenshot. The player restarts
+  // playback several times while starting up (observed), so one pause does not
+  // hold and the listeners stay. Media events do not bubble but do capture, so
+  // document-level listeners also cover a replaced video element.
+  //
+  // Armed before the Play All click: under load the destination takes 14-20s
+  // to land and the video already plays by then, and a frame-level wait
+  // survives the navigation without protocol round trips. The destination URL
+  // is the discriminator, as it changes as soon as the click lands (soft and
+  // hard), before the player and the playlist panel render; structural
+  // selectors are not, as the channel page of an E2E run already satisfied a
+  // playlist-panel query and a video query. The mobile web keeps the /playlist
+  // URL for the Latest and Popular links and plays the first video there, so
+  // both pathnames qualify. The player, the playlist and the link are not
+  // changed otherwise.
+  private holdDestinationSelection(): Promise<unknown> {
+    const list = this.destinationHref!.searchParams.get("list");
+    return this.page.waitForFunction(
+      (expectedList: string | null) => {
+        if (location.pathname !== "/watch" && location.pathname !== "/playlist") return false;
+        if (new URLSearchParams(location.search).get("list") !== expectedList) return false;
+        const w = window as any;
+        if (!w.__playAllHoldSelection) {
+          w.__playAllHoldSelection = true;
+          const pause = (event: Event) => (event.target as HTMLVideoElement).pause();
+          document.addEventListener("play", pause, true);
+          document.addEventListener("playing", pause, true);
+          document.querySelectorAll("video").forEach((video) => {
+            if (!video.paused) video.pause();
+          });
+        }
+        return true;
+      },
+      list,
+      { timeout: 60_000 },
+    );
   }
 
   async expectDestination() {
@@ -730,13 +779,21 @@ export class PlayAllJourney {
     expect((await this.watcher.captureNavigationBaseline()).docId).toBe(before.docId);
   }
 
+  // scrollIntoViewIfNeeded resolves the element, waits for it to be stable and
+  // then scrolls: several protocol round trips, and the locator shares one
+  // budget between resolving and scrolling. On the destination watch page, with
+  // trace recording and two workers, one round trip took 0.5-2.8s (observed
+  // 2026-12-01, headless Chrome desktop), so a 1s attempt never reached the
+  // scroll. An attempt gets 10s, and the 30s frame leaves room for a second
+  // full attempt when the page moves the target again after the scroll
+  // (Firefox, 2026-11-22).
   async showPanel(selected: boolean) {
     const target = selected ? this.selectedRow : this.panel;
-    const attemptTimeoutMs = 1_000;
+    const attemptTimeoutMs = 10_000;
     await expect(async () => {
       await target.scrollIntoViewIfNeeded({ timeout: attemptTimeoutMs });
       await expect(target).toBeInViewport({ timeout: attemptTimeoutMs });
-    }).toPass({ timeout: 5_000 });
+    }).toPass({ timeout: 30_000 });
   }
 
   async defineCase(value: EvidenceCase) {
