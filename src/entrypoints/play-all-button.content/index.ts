@@ -289,7 +289,19 @@ async function renderDropdown(channel: Channel, latestEpoch: number) {
       { signal, capture: true },
     );
 
+    let mountedHolder: HTMLElement | null = null;
+
     function mountDropdown() {
+      // The observer also sees video grid mutations. Skip the document search
+      // only while this menu is still in its visible holder.
+      if (
+        mountedHolder?.isConnected &&
+        container.parentElement === mountedHolder &&
+        mountedHolder.checkVisibility?.()
+      ) {
+        return;
+      }
+
       const holder = findVisibleFlexibleActions();
       if (holder === null) {
         return;
@@ -300,6 +312,7 @@ async function renderDropdown(channel: Channel, latestEpoch: number) {
       }
       mounted?.remove();
       holder.appendChild(container);
+      mountedHolder = holder;
     }
     mountDropdown();
     const mountWatcher = new MutationObserver(() => {
