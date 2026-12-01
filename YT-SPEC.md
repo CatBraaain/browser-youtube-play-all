@@ -117,20 +117,25 @@ page refreshes in place instead:
 | 1 | The chip's `aria-selected` flips quickly (an already-selected chip can flip off and back on, on mobile) |
 | 2 | The click issues exactly one `/youtubei/v1/browse` request from the page context (fetch) whose body carries the clicked chip's continuation token (the `chip-view-model` data's `tapCommand.innertubeCommand.continuationCommand.token`); the response carries a next-page continuation token. All three chips expose tokens, including the selected one; on mobile the data can attach after the chip renders. The request body is gzip-compressed when the client supports it, so a test observing the body must decode it before parsing |
 | 3 | Shortly after the click, before the response arrives, the grid can re-render the OLD sort's videos: the first video node is replaced by a new node with the SAME href |
-| 4 | The browse response lands and the page re-renders with it: the video grid swaps to the new sort's videos by DOM replacement, and on desktop the chip bar is rebuilt in the same pass, detaching nodes anchored inside it — including extension UI |
+| 4 | The grid renders the new sort's videos. It can replace the first video link or reuse it with a new video ID. On desktop the chip bar can also be rebuilt, detaching nodes anchored inside it — including extension UI |
 | 5 | Re-clicking the already-selected chip re-issues the browse request and still swaps the grid; it is not a no-op, and the replacement node can keep the same href |
 
-Because of step 3, "the first video node was replaced" alone does not prove
-the clicked sort was applied, and an unrelated browse response plus a
-re-render proves nothing either. The causal gate is identity plus applied
-content, not ordering: the response whose request body carries the clicked
-chip's continuation token must have arrived, and the grid's ordered visible
-video ids must match that response's. A bounded quiet window on top lets the
-grid settle; it is a test heuristic, not a YouTube guarantee. Ordering between
-the render and the response arrival is deliberately not relied on; whether a
-render can precede its own response is unresolved. When no chip token or no
-matching response is observable, fail closed. The extension's Play All button
-resolves separately and can lag the grid (network-backed Oldest playlists).
+Tests wait for all of the following to confirm the sort:
+
+1. The browse response to a request carrying the clicked sort's continuation token arrives.
+2. The grid's first three visible video IDs (or all IDs if the response has fewer)
+   match the leading IDs in that response, in order.
+3. The grid's first video link was replaced after the sort click, or the
+   link that was visibly first immediately before the click is still visibly
+   first and now has a different video ID matching the response's first ID.
+   A response or a re-render on its own is not enough.
+4. The grid settles. The quiet window restarts when the reused first link's
+   video ID changes. The window is a test heuristic, not a YouTube guarantee.
+
+The render and the response can be observed in either order. When no sort
+token or matching response is observable, fail closed. The extension's Play
+All button resolves separately and can lag the grid (network-backed Oldest
+playlists).
 
 Occasionally, a sort click flips `aria-selected` but issues no browse request
 and never changes the grid (seen repeatedly in one long series of rapid fresh
@@ -158,8 +163,8 @@ while the sheet is open). The chosen sort surfaces only in the DOM:
 - On desktop the whole chip bar is rebuilt in the same pass (the combobox
   element is replaced); on mobile only the label text swaps in place and the
   combobox element survives.
-- The grid swaps as with a classic sort (the same first-node replacement
-  pattern).
+- The grid follows the same sort wait rules as the classic chips. Firefox
+  desktop was observed reusing the first video link on the Streams tab.
 
 Activating an audience filter chip is not a navigation either: no navigation
 event fires and the URL keeps its query. The chip bar is rebuilt in the same

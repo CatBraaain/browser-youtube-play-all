@@ -133,8 +133,11 @@ const waitForTransitionStart = async (
 
 // The combobox opens the sort options as a sheet of menuitem buttons
 // (desktop: ytd-popup-container, mobile: bottom-sheet-container).
-const SORT_SHEET_ITEMS =
-  "ytd-popup-container button[role='menuitem'],bottom-sheet-container button[role='menuitem']";
+const SORT_SHEET_CONTAINERS = ["ytd-popup-container", "bottom-sheet-container"];
+const SORT_SHEET_ITEM = "button[role='menuitem']";
+const SORT_SHEET_ITEMS = SORT_SHEET_CONTAINERS.map((root) => `${root} ${SORT_SHEET_ITEM}`).join(
+  ",",
+);
 
 // The playlist list-id prefixes YouTube assigns to the generated playlists:
 // a public playlist per category and sort, and one members-only playlist per category.
@@ -758,9 +761,8 @@ export class YtChannelPage {
   // 1. the token is read before the click (fail closed when absent);
   // 2. the /youtubei/v1/browse response whose REQUEST body carries that exact
   //    token must arrive — an unrelated browse response never qualifies;
-  // 3. the grid's first video node is replaced (DOM identity, not href), and
-  //    the grid's ordered visible ids must match the response's — a re-render
-  //    of the OLD sort's videos (before or after the response) never qualifies;
+  // 3. after the click, the first video link is replaced or the same visible
+  //    first link shows a new video ID; the leading visible IDs must match the response;
   // 4. an 800 ms quiet window lets the grid settle (test heuristic, not a
   //    YouTube guarantee).
   // The response is observed with standard Playwright network events, so the
@@ -838,9 +840,10 @@ export class YtChannelPage {
       if (browseContinuationOf(response.request()) !== token) return;
       resolveResponse(response);
     };
+    const selector = viaDropdown ? SORT_SHEET_ITEMS : YoutubeDOM.SORT_BUTTON;
     let responseTimer: ReturnType<typeof setTimeout> | undefined;
     try {
-      await this.armGridSwapWatch();
+      await this.armGridSwapWatch({ selector, index, viaDropdown });
       // Armed before the click so the click's own response is never missed.
       responseTimer = setTimeout(() => resolveResponse(null), remaining());
       this.page.on("response", responseListener);
@@ -849,25 +852,13 @@ export class YtChannelPage {
           .locator(YoutubeDOM.SORT_COMBOBOX)
           .describe("Sort dropdown chip")
           .click({ timeout: remaining() });
-        const sheetItem = this.page
-          .locator(SORT_SHEET_ITEMS)
-          .nth(index)
-          .describe(`Channel ${sort} sort sheet item`);
-        if (options.click) await options.click(sheetItem);
-        else await sheetItem.click({ timeout: remaining() });
-      } else if (options.click)
-        await options.click(
-          this.page
-            .locator(YoutubeDOM.SORT_BUTTON)
-            .nth(index)
-            .describe(`Channel ${sort} sort chip`),
-        );
-      else
-        await this.page
-          .locator(YoutubeDOM.SORT_BUTTON)
-          .nth(index)
-          .describe(`Channel ${sort} sort chip`)
-          .click({ timeout: remaining() });
+      }
+      const control = this.page
+        .locator(selector)
+        .nth(index)
+        .describe(`Channel ${sort} sort ${viaDropdown ? "sheet item" : "chip"}`);
+      if (options.click) await options.click(control);
+      else await control.click({ timeout: remaining() });
       const response = await responsePromise;
       if (response === null) {
         throw new errors.TimeoutError(
@@ -951,46 +942,58 @@ export class YtChannelPage {
     }
   }
 
-  // Snapshot the first video node before the click; an unrelated link insertion
-  // must not count as the new sort's grid, and completion requires the click's
-  // browse response to have arrived (see navigateToSort).
-  private async armGridSwapWatch() {
+  private async armGridSwapWatch(sortControl?: {
+    selector: string;
+    index: number;
+    viaDropdown: boolean;
+  }) {
     await this.page.evaluate(
-      ({ grid, links }) => {
+      ({ grid, links, sortControl, sheetContainers, sheetItem }) => {
         const w = window as any;
-        const firstVideo = Array.from(document.querySelectorAll(grid))
-          .map((root) => root.querySelector(links))
-          .find((link) => link !== null);
-        if (!firstVideo) throw new Error("Cannot observe the channel video grid before sorting");
-
-        if (w.__gridSwapWatch?.observer) {
-          w.__gridSwapWatch.observer.disconnect();
-        }
-        // Ordered visible video ids of the grid, shared with the applied-
-        // content check in waitForGridSwap.
-        w.__gridOrderedVideoIds = () =>
-          Array.from(document.querySelectorAll(grid))
-            .flatMap((root) => Array.from(root.querySelectorAll(links)))
-            .map((link) => {
-              const href = link.getAttribute("href") ?? "";
-              return href.includes("/watch?")
-                ? new URL(`https://www.youtube.com${href}`).searchParams.get("v")
-                : (href.match(/\/(?:shorts|live)\/([^/?]+)/)?.[1] ?? null);
-            })
-            .filter((id): id is string => id !== null)
-            .filter((id, i, ids) => ids.indexOf(id) === i);
-        const state = {
-          currentFirstVideo: firstVideo,
-          replacementAt: null as number | null,
-          lastMutation: performance.now(),
-          expectedIds: null as string[] | null,
-          observer: null as MutationObserver | null,
-        };
-        w.__gridSwapWatch = state;
-        const currentFirstVideo = () =>
+        // Keep replacement based on DOM order, even while the sheet hides the grid.
+        const firstVideoInDom = () =>
           Array.from(document.querySelectorAll(grid))
             .map((root) => root.querySelector(links))
             .find((link) => link !== null);
+        let currentFirstLink = firstVideoInDom();
+        if (!currentFirstLink)
+          throw new Error("Cannot observe the channel video grid before sorting");
+        w.__gridSwapWatch?.dispose();
+
+        const videoId = (href: string | null) =>
+          href?.includes("/watch?")
+            ? new URL(href, location.href).searchParams.get("v")
+            : (href?.match(/\/(?:shorts|live)\/([^/?]+)/)?.[1] ?? null);
+        const leadingVideos = (limit: number) => {
+          const videos = new Map<string, Element>();
+          for (const root of document.querySelectorAll(grid)) {
+            for (const link of root.querySelectorAll(links)) {
+              const id = videoId(link.getAttribute("href"));
+              if (!id || videos.has(id) || !link.checkVisibility({ visibilityProperty: true })) {
+                continue;
+              }
+              videos.set(id, link);
+              if (videos.size === limit) return videos;
+            }
+          }
+          return videos;
+        };
+        let sortClicked = false;
+        let clickedFirstId: string | undefined;
+        let clickedFirstLink: Element | undefined;
+        let reusedVideoId: string | null = null;
+        const state = {
+          leadingVideos,
+          replacementAt: null as number | null,
+          reusedLinkChangedAt: null as number | null,
+          lastMutation: performance.now(),
+          hasReuseEvidence: (link: Element | undefined, id: string) =>
+            link === clickedFirstLink && id === reusedVideoId && id !== clickedFirstId,
+          dispose: () => {
+            observer.disconnect();
+            document.removeEventListener("click", beforeSortClick, true);
+          },
+        };
         const isGridRecord = (record: MutationRecord) => {
           const changed = [...record.addedNodes, ...record.removedNodes].filter(
             (node): node is Element => node instanceof Element,
@@ -1003,44 +1006,100 @@ export class YtChannelPage {
             changed.some((node) => node.matches(links) || node.querySelector(links) !== null)
           );
         };
-        state.observer = new MutationObserver((records) => {
-          if (!records.some(isGridRecord)) return;
-          state.lastMutation = performance.now();
-          const current = currentFirstVideo();
-          if (current && current !== state.currentFirstVideo) {
-            state.currentFirstVideo = current;
-            state.replacementAt = performance.now();
+        const observer = new MutationObserver((records) => {
+          const now = performance.now();
+          if (records.some((record) => record.type === "childList" && isGridRecord(record))) {
+            state.lastMutation = now;
+            if (sortClicked) {
+              const first = firstVideoInDom();
+              if (first && first !== currentFirstLink) {
+                currentFirstLink = first;
+                state.replacementAt = now;
+              }
+            }
+          }
+          if (clickedFirstLink && records.some((record) => record.type === "attributes")) {
+            const id = videoId(clickedFirstLink.getAttribute("href"));
+            if (
+              records.some(
+                (record) => record.type === "attributes" && videoId(record.oldValue) !== id,
+              )
+            ) {
+              reusedVideoId = id;
+              state.reusedLinkChangedAt = now;
+              state.lastMutation = now;
+            }
           }
         });
-        state.observer.observe(document, { subtree: true, childList: true });
+
+        function isShadowSheetClick(path: EventTarget[], index: number) {
+          const item = path.find((node) => node instanceof Element && node.matches(sheetItem));
+          if (!(item instanceof Element)) return false;
+          // Playwright can click inside an open shadow root. The document's
+          // selector cannot see the item, but the composed event path can.
+          const root = item.getRootNode();
+          return (
+            root instanceof ShadowRoot &&
+            path.some((node) => node instanceof Element && node.matches(sheetContainers)) &&
+            root.querySelectorAll(sheetItem)[index] === item
+          );
+        }
+
+        // A dropdown can open or Playwright can wait for actionability before
+        // the sort click. Only the target click captures the baseline.
+        function beforeSortClick(event: MouseEvent) {
+          if (!sortControl || !event.isTrusted) return;
+          const path = event.composedPath();
+          const control = document.querySelectorAll(sortControl.selector)[sortControl.index];
+          if (
+            !(control && path.includes(control)) &&
+            !(sortControl.viaDropdown && isShadowSheetClick(path, sortControl.index))
+          )
+            return;
+          document.removeEventListener("click", beforeSortClick, true);
+          observer.takeRecords();
+          sortClicked = true;
+          currentFirstLink = firstVideoInDom() ?? currentFirstLink;
+          const first = leadingVideos(1).entries().next().value;
+          if (!first) return;
+          [clickedFirstId, clickedFirstLink] = first;
+          observer.observe(clickedFirstLink, {
+            attributes: true,
+            attributeFilter: ["href"],
+            attributeOldValue: true,
+          });
+        }
+        w.__gridSwapWatch = state;
+        observer.observe(document, { subtree: true, childList: true });
+        if (sortControl) document.addEventListener("click", beforeSortClick, true);
       },
-      { grid: VIDEO_GRID, links: VIDEO_LINKS },
+      {
+        grid: VIDEO_GRID,
+        links: VIDEO_LINKS,
+        sortControl,
+        sheetContainers: SORT_SHEET_CONTAINERS.join(","),
+        sheetItem: SORT_SHEET_ITEM,
+      },
     );
   }
 
   private async waitForGridSwap(timeout: number, options: { expectedIds: string[] }) {
     // The 800 ms quiet window is a heuristic settle delay, not a YouTube
-    // guarantee: it only delays completion until the grid stops mutating, so
-    // a late re-render after an earlier replacement resets the quiet clock.
-    // expectedIds, when present, is the applied-content check: the grid's
-    // ordered visible video ids must equal the matched response's first ids.
+    // guarantee. Grid replacements and video ID changes on the reused first
+    // link both restart it.
     try {
       await this.page.waitForFunction(
         (expectedIds: string[]) => {
           const w = window as any;
           const state = w.__gridSwapWatch;
-          if (!state) return false;
-          if (state.replacementAt === null) return false;
-          if (performance.now() - state.lastMutation < 800) return false;
-          if (expectedIds.length > 0) {
-            const current = w.__gridOrderedVideoIds();
-            if (
-              JSON.stringify(current.slice(0, expectedIds.length)) !== JSON.stringify(expectedIds)
-            ) {
-              return false;
-            }
-          }
-          return true;
+          if (!state || performance.now() - state.lastMutation < 800) return false;
+          const current = state.leadingVideos(expectedIds.length) as Map<string, Element>;
+          const firstId = expectedIds[0]!;
+          return (
+            (state.replacementAt !== null ||
+              state.hasReuseEvidence(current.get(firstId), firstId)) &&
+            JSON.stringify([...current.keys()]) === JSON.stringify(expectedIds)
+          );
         },
         options.expectedIds,
         { timeout },
@@ -1069,9 +1128,11 @@ export class YtChannelPage {
           const now = performance.now();
           return {
             msSinceReplacement: s.replacementAt === null ? null : Math.round(now - s.replacementAt),
+            msSinceReusedLinkChange:
+              s.reusedLinkChangedAt === null ? null : Math.round(now - s.reusedLinkChangedAt),
             msSinceLastMutation: Math.round(now - s.lastMutation),
             gridRoots: document.querySelectorAll(grid).length,
-            currentIds: (w.__gridOrderedVideoIds?.() ?? []).slice(0, 10),
+            currentIds: [...s.leadingVideos(10).keys()],
             expectedIds,
             selectedChipLabels: Array.from(
               document.querySelectorAll(
@@ -1099,7 +1160,7 @@ export class YtChannelPage {
       const w = window as any;
       const state = w.__gridSwapWatch;
       if (!state) return;
-      state.observer?.disconnect();
+      state.dispose();
       delete w.__gridSwapWatch;
     });
   }

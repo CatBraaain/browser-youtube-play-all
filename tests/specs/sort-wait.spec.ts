@@ -12,8 +12,8 @@ import { YtChannelPage } from "../utils";
 type ChipScript = {
   token: string | null;
   unrelatedResponse?: { continuation: string; atMs: number };
-  preResponseRerender?: { atMs: number; videoIds: string[] };
-  matchedResponse?: { atMs: number; renderIds?: string[] | null };
+  preResponseRerender?: { atMs: number; videoIds: string[]; reuseLinks?: boolean };
+  matchedResponse?: { atMs: number; renderIds?: string[] | null; reuseLinks?: boolean };
 };
 
 // Chips sit inside chip-view-model hosts whose data carries the tap command,
@@ -28,19 +28,26 @@ const chipsHtml = ["Latest", "Popular", "Oldest"]
 const sortPage = (
   scripts: Record<number, ChipScript>,
   chips = chipsHtml,
+  initialIds = ["AAAAAAAAAAA"],
 ) => `<!doctype html><html><body style="margin:0">
 <ytd-browse page-subtype="channels" role="main">
   <div id="primary">
     <div id="sort">${chips}</div>
-    <div id="contents"><a href="/watch?v=AAAAAAAAAAA">Original</a></div>
+    <div id="contents">${initialIds.map((id) => `<a href="/watch?v=${id}">Original</a>`).join("")}</div>
   </div>
 </ytd-browse>
 <script>
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const renderGrid = (ids) => {
-    document.querySelector("#contents").innerHTML = ids
-      .map((id) => \`<a href="/watch?v=\${id}">Sorted \${id}</a>\`)
-      .join("");
+  const renderGrid = (ids, reuseLinks) => {
+    const grid = document.querySelector("#contents");
+    if (reuseLinks) {
+      grid.querySelectorAll("a").forEach((link, i) => {
+        link.setAttribute("href", \`/watch?v=\${ids[i]}\`);
+      });
+      performance.mark("grid-links-updated");
+    } else {
+      grid.innerHTML = ids.map((id) => \`<a href="/watch?v=\${id}">Sorted \${id}</a>\`).join("");
+    }
   };
   const browse = (continuation) =>
     fetch("/youtubei/v1/browse", {
@@ -48,14 +55,16 @@ const sortPage = (
       body: JSON.stringify({ continuation }),
     }).then((res) => res.json());
 
-  document.querySelectorAll("#sort button").forEach((button, index) => {
+  document.querySelectorAll("#sort > chip-view-model button, #sort > button").forEach((button, index) => {
     const script = ${JSON.stringify(scripts)}[String(index)] ?? {};
     // The chip's tap command with its continuation token, on the
     // chip-view-model host like the real chip bar.
     const host = button.closest("chip-view-model");
-    host.data = script.token === null
-      ? { tapCommand: { innertubeCommand: {} } }
-      : { tapCommand: { innertubeCommand: { continuationCommand: { token: script.token } } } };
+    if (host) {
+      host.data = script.token === null
+        ? { tapCommand: { innertubeCommand: {} } }
+        : { tapCommand: { innertubeCommand: { continuationCommand: { token: script.token } } } };
+    }
     button.addEventListener("click", () => {
       if (script.unrelatedResponse) {
         sleep(script.unrelatedResponse.atMs).then(() =>
@@ -64,7 +73,7 @@ const sortPage = (
       }
       if (script.preResponseRerender) {
         sleep(script.preResponseRerender.atMs).then(() =>
-          renderGrid(script.preResponseRerender.videoIds),
+          renderGrid(script.preResponseRerender.videoIds, script.preResponseRerender.reuseLinks),
         );
       }
       if (script.matchedResponse) {
@@ -72,7 +81,9 @@ const sortPage = (
         sleep(m.atMs)
           .then(() => browse(script.token))
           .then((json) => {
-            if (m.renderIds !== null) renderGrid(m.renderIds ?? json.videos.map((v) => v.videoId));
+            if (m.renderIds !== null) {
+              renderGrid(m.renderIds ?? json.videos.map((v) => v.videoId), m.reuseLinks);
+            }
           });
       }
     });
@@ -163,6 +174,277 @@ ytTest(
     const channel = new YtChannelPage("@example", page, eventWatcher);
     await channel.navigateToSort("Latest");
     await expect(page.locator("#contents a").first()).toHaveText("Sorted AAAAAAAAAAA");
+  },
+);
+
+for (const beforeResponse of [false, true]) {
+  ytTest(
+    `settles after video IDs change in place ${beforeResponse ? "before" : "after"} the matched response`,
+    async ({ page, eventWatcher }) => {
+      const oldIds = ["AAAAAAAAAAA", "BBBBBBBBBBB", "CCCCCCCCCCC"];
+      const videoIds = [...oldIds].reverse();
+      await page.route(
+        "https://synthetic.test/**",
+        routePage(
+          sortPage(
+            {
+              2: {
+                token: "sort-oldest",
+                ...(beforeResponse && {
+                  preResponseRerender: { atMs: 1_000, videoIds, reuseLinks: true },
+                }),
+                matchedResponse: {
+                  atMs: 0,
+                  renderIds: beforeResponse ? null : videoIds,
+                  reuseLinks: true,
+                },
+              },
+            },
+            chipsHtml,
+            oldIds,
+          ),
+        ),
+      );
+      await page.route(
+        "https://synthetic.test/youtubei/v1/browse",
+        browseRoute({ "sort-oldest": { videoIds, delayMs: 1_300 } }),
+      );
+      await page.goto("https://synthetic.test/@example/videos");
+
+      const channel = new YtChannelPage("@example", page, eventWatcher);
+      const first = page.locator("#contents a").first();
+      await first.evaluate((node) => node.setAttribute("data-original-first", ""));
+      await channel.navigateToSort("Oldest", { timeout: 4_000 });
+      const msSinceUpdate = await page.evaluate(
+        () => performance.now() - performance.getEntriesByName("grid-links-updated")[0]!.startTime,
+      );
+      expect(msSinceUpdate).toBeGreaterThanOrEqual(800);
+      await expect(first).toHaveAttribute("data-original-first", "");
+      expect(
+        await page
+          .locator("#contents a")
+          .evaluateAll((links) => links.map((link) => link.getAttribute("href"))),
+      ).toEqual(videoIds.map((id) => `/watch?v=${id}`));
+    },
+  );
+}
+
+for (const beforeClick of [true, false]) {
+  ytTest(
+    `rejects a matching grid when ${beforeClick ? "the only update is before the click" : "only a non-first link changes"}`,
+    async ({ page, eventWatcher }) => {
+      const videoIds = beforeClick
+        ? ["CCCCCCCCCCC", "BBBBBBBBBBB"]
+        : ["AAAAAAAAAAA", "CCCCCCCCCCC"];
+      await page.route(
+        "https://synthetic.test/**",
+        routePage(
+          sortPage(
+            {
+              2: {
+                token: "sort-oldest",
+                matchedResponse: {
+                  atMs: 0,
+                  renderIds: beforeClick ? null : videoIds,
+                  reuseLinks: true,
+                },
+              },
+            },
+            chipsHtml,
+            ["AAAAAAAAAAA", "BBBBBBBBBBB"],
+          ),
+        ),
+      );
+      await page.route(
+        "https://synthetic.test/youtubei/v1/browse",
+        browseRoute({ "sort-oldest": { videoIds } }),
+      );
+      await page.goto("https://synthetic.test/@example/videos");
+
+      const channel = new YtChannelPage("@example", page, eventWatcher);
+      await expect(
+        channel.navigateToSort("Oldest", {
+          timeout: 2_200,
+          click: async (chip) => {
+            if (beforeClick) {
+              await page
+                .locator("#contents a")
+                .first()
+                .evaluate((link) => {
+                  link.setAttribute("href", "/watch?v=CCCCCCCCCCC");
+                });
+            }
+            await chip.click();
+          },
+        }),
+      ).rejects.toThrow(/waitForGridSwap breakdown/);
+      expect(
+        await page
+          .locator("#contents a")
+          .evaluateAll((links) => links.map((link) => link.getAttribute("href"))),
+      ).toEqual(videoIds.map((id) => `/watch?v=${id}`));
+    },
+  );
+}
+
+ytTest(
+  "a dropdown with shadow DOM options may hide the grid until it is replaced",
+  async ({ page, eventWatcher }) => {
+    const chips = `<chip-bar-view-model><chip-view-model><button role="combobox">Sort</button></chip-view-model></chip-bar-view-model>
+  <ytd-popup-container hidden></ytd-popup-container>`;
+    await page.route("https://synthetic.test/**", routePage(sortPage({}, chips)));
+    await page.route(
+      "https://synthetic.test/youtubei/v1/browse",
+      browseRoute({ "sort-oldest": { videoIds: ["BBBBBBBBBBB"] } }),
+    );
+    await page.goto("https://synthetic.test/@example/videos");
+    await page.evaluate(() => {
+      const host = document.querySelector("chip-view-model") as Element & { data: unknown };
+      const item = (token: string) => ({
+        listItemViewModel: {
+          rendererContext: {
+            commandContext: {
+              onTap: {
+                innertubeCommand: {
+                  commandExecutorCommand: { commands: [{ continuationCommand: { token } }] },
+                },
+              },
+            },
+          },
+        },
+      });
+      host.data = {
+        tapCommand: {
+          innertubeCommand: {
+            showSheetCommand: {
+              panelLoadingStrategy: {
+                inlineContent: {
+                  sheetViewModel: {
+                    content: {
+                      listViewModel: {
+                        listItems: [item("sort-latest"), item("sort-popular"), item("sort-oldest")],
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      };
+      const grid = document.querySelector<HTMLElement>("#contents")!;
+      const popup = document.querySelector<HTMLElement>("ytd-popup-container")!;
+      const options = popup.attachShadow({ mode: "open" });
+      options.innerHTML = [0, 1, 2]
+        .map((index) => `<button role="menuitem">Option ${index}</button>`)
+        .join("");
+      host.querySelector("button")!.addEventListener("click", () => {
+        grid.hidden = true;
+        popup.hidden = false;
+      });
+      options.querySelectorAll("button")[2]!.addEventListener("click", async () => {
+        popup.hidden = true;
+        const response = await fetch("/youtubei/v1/browse", {
+          method: "POST",
+          body: JSON.stringify({ continuation: "sort-oldest" }),
+        });
+        const { videos } = await response.json();
+        const replacement = grid.cloneNode() as HTMLElement;
+        replacement.innerHTML = `<a href="/watch?v=${videos[0].videoId}">Sorted</a>`;
+        grid.replaceWith(replacement);
+        requestAnimationFrame(() => {
+          replacement.hidden = false;
+        });
+      });
+    });
+
+    const channel = new YtChannelPage("@example", page, eventWatcher);
+    await channel.navigateToSort("Oldest", { timeout: 3_000 });
+    await expect(page.locator("#contents a").first()).toHaveAttribute(
+      "href",
+      "/watch?v=BBBBBBBBBBB",
+    );
+  },
+);
+
+ytTest(
+  "a transient visibility change and an unrelated insertion do not replace the first link",
+  async ({ page, eventWatcher }) => {
+    const videoIds = ["AAAAAAAAAAA", "BBBBBBBBBBB"];
+    await page.route(
+      "https://synthetic.test/**",
+      routePage(
+        sortPage(
+          {
+            2: { token: "sort-oldest", matchedResponse: { atMs: 0, renderIds: null } },
+          },
+          chipsHtml,
+          videoIds,
+        ),
+      ),
+    );
+    await page.route(
+      "https://synthetic.test/youtubei/v1/browse",
+      browseRoute({ "sort-oldest": { videoIds } }),
+    );
+    await page.goto("https://synthetic.test/@example/videos");
+    await page.evaluate(() => {
+      document.querySelectorAll("#sort button")[2]!.addEventListener("click", () => {
+        const first = document.querySelector<HTMLAnchorElement>("#contents a")!;
+        const unrelated = document.createElement("a");
+        unrelated.href = "/watch?v=CCCCCCCCCCC";
+        first.hidden = true;
+        first.after(unrelated);
+        requestAnimationFrame(() => {
+          unrelated.remove();
+          first.hidden = false;
+        });
+      });
+    });
+
+    const channel = new YtChannelPage("@example", page, eventWatcher);
+    await expect(channel.navigateToSort("Oldest", { timeout: 2_200 })).rejects.toThrow(
+      /waitForGridSwap breakdown/,
+    );
+    await expect(page.locator("#contents a").first()).toBeVisible();
+  },
+);
+
+ytTest(
+  "rejects a reused first link when the rest of the leading order differs",
+  async ({ page, eventWatcher }) => {
+    const videoIds = ["DDDDDDDDDDD", "BBBBBBBBBBB", "CCCCCCCCCCC"];
+    const renderedIds = [videoIds[0]!, videoIds[2]!, videoIds[1]!];
+    await page.route(
+      "https://synthetic.test/**",
+      routePage(
+        sortPage(
+          {
+            2: {
+              token: "sort-oldest",
+              matchedResponse: { atMs: 0, renderIds: renderedIds, reuseLinks: true },
+            },
+          },
+          chipsHtml,
+          ["AAAAAAAAAAA", "BBBBBBBBBBB", "CCCCCCCCCCC"],
+        ),
+      ),
+    );
+    await page.route(
+      "https://synthetic.test/youtubei/v1/browse",
+      browseRoute({ "sort-oldest": { videoIds } }),
+    );
+    await page.goto("https://synthetic.test/@example/videos");
+
+    const channel = new YtChannelPage("@example", page, eventWatcher);
+    await expect(channel.navigateToSort("Oldest", { timeout: 2_200 })).rejects.toThrow(
+      /waitForGridSwap breakdown/,
+    );
+    expect(
+      await page
+        .locator("#contents a")
+        .evaluateAll((links) => links.map((link) => link.getAttribute("href"))),
+    ).toEqual(renderedIds.map((id) => `/watch?v=${id}`));
   },
 );
 
