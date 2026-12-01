@@ -757,17 +757,14 @@ export class YtChannelPage {
   // click issues one /youtubei/v1/browse request whose body carries the
   // control's continuation token — the chip-view-model data on classic
   // channels, the combobox chip's sheet model item on membership channels
-  // (YT-SPEC.md "Sort dropdown UI"). Completion is causal, not heuristic:
+  // (YT-SPEC.md "Sort dropdown UI"). Completion requires network and grid evidence:
   // 1. the token is read before the click (fail closed when absent);
-  // 2. the /youtubei/v1/browse response whose REQUEST body carries that exact
-  //    token must arrive — an unrelated browse response never qualifies;
+  // 2. the /youtubei/v1/browse response must belong to a request started at
+  //    or after the target click and carrying that exact token;
   // 3. after the click, the first video link is replaced or the same visible
   //    first link shows a new video ID; the leading visible IDs must match the response;
   // 4. an 800 ms quiet window lets the grid settle (test heuristic, not a
-  //    YouTube guarantee).
-  // The response is observed with standard Playwright network events, so the
-  // gate holds regardless of render/response ordering (the mobile interleave
-  // question in YT-SPEC.md): identity and applied content, not timestamps.
+  //    YouTube guarantee). The response and render can arrive in either order.
   public async navigateToSort(
     sort: SortKind,
     options: { timeout?: number; click?: (locator: Locator) => Promise<void> } = {},
@@ -835,11 +832,19 @@ export class YtChannelPage {
     const responsePromise = new Promise<Response | null>((resolve) => {
       resolveResponse = resolve;
     });
-    const responseListener = (response: Response) => {
+    let resolveClickTime!: (clickedAt: number | null) => void;
+    const clickTime = new Promise<number | null>((resolve) => {
+      resolveClickTime = resolve;
+    });
+    function responseListener(response: Response) {
+      const request = response.request();
       if (!response.url().includes("/youtubei/v1/browse")) return;
-      if (browseContinuationOf(response.request()) !== token) return;
-      resolveResponse(response);
-    };
+      if (browseContinuationOf(request) !== token) return;
+      const requestStartedAt = request.timing().startTime;
+      void clickTime.then((clickedAt) => {
+        if (clickedAt !== null && requestStartedAt >= clickedAt) resolveResponse(response);
+      });
+    }
     const selector = viaDropdown ? SORT_SHEET_ITEMS : YoutubeDOM.SORT_BUTTON;
     let responseTimer: ReturnType<typeof setTimeout> | undefined;
     try {
@@ -859,6 +864,13 @@ export class YtChannelPage {
         .describe(`Channel ${sort} sort ${viaDropdown ? "sheet item" : "chip"}`);
       if (options.click) await options.click(control);
       else await control.click({ timeout: remaining() });
+      const clickedAt = await this.page
+        .evaluate((): number | null => (window as any).__gridSwapWatch?.sortClickedAt ?? null)
+        .catch((error: unknown) => {
+          if (!this.page.isClosed()) throw error;
+          return null;
+        });
+      resolveClickTime(clickedAt);
       const response = await responsePromise;
       if (response === null) {
         throw new errors.TimeoutError(
@@ -882,7 +894,8 @@ export class YtChannelPage {
     } finally {
       this.page.off("response", responseListener);
       if (responseTimer !== undefined) clearTimeout(responseTimer);
-      // Settle a wait abandoned by an early exit (it only ever resolves).
+      // Settle waits abandoned by an early exit (they only ever resolve).
+      resolveClickTime(null);
       resolveResponse(null);
       // Never leave an armed document-wide observer behind, whether the sort
       // completed, timed out, or the click itself failed. A closed page is
@@ -978,12 +991,12 @@ export class YtChannelPage {
           }
           return videos;
         };
-        let sortClicked = false;
         let clickedFirstId: string | undefined;
         let clickedFirstLink: Element | undefined;
         let reusedVideoId: string | null = null;
         const state = {
           leadingVideos,
+          sortClickedAt: null as number | null,
           replacementAt: null as number | null,
           reusedLinkChangedAt: null as number | null,
           lastMutation: performance.now(),
@@ -1010,7 +1023,7 @@ export class YtChannelPage {
           const now = performance.now();
           if (records.some((record) => record.type === "childList" && isGridRecord(record))) {
             state.lastMutation = now;
-            if (sortClicked) {
+            if (state.sortClickedAt !== null) {
               const first = firstVideoInDom();
               if (first && first !== currentFirstLink) {
                 currentFirstLink = first;
@@ -1058,7 +1071,7 @@ export class YtChannelPage {
             return;
           document.removeEventListener("click", beforeSortClick, true);
           observer.takeRecords();
-          sortClicked = true;
+          state.sortClickedAt = performance.timeOrigin + event.timeStamp;
           currentFirstLink = firstVideoInDom() ?? currentFirstLink;
           const first = leadingVideos(1).entries().next().value;
           if (!first) return;

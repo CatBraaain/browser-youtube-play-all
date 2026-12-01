@@ -13,7 +13,12 @@ type ChipScript = {
   token: string | null;
   unrelatedResponse?: { continuation: string; atMs: number };
   preResponseRerender?: { atMs: number; videoIds: string[]; reuseLinks?: boolean };
-  matchedResponse?: { atMs: number; renderIds?: string[] | null; reuseLinks?: boolean };
+  matchedResponse?: {
+    atMs: number;
+    renderIds?: string[] | null;
+    reuseLinks?: boolean;
+    duringWindowCapture?: boolean;
+  };
 };
 
 // Chips sit inside chip-view-model hosts whose data carries the tap command,
@@ -65,7 +70,10 @@ const sortPage = (
         ? { tapCommand: { innertubeCommand: {} } }
         : { tapCommand: { innertubeCommand: { continuationCommand: { token: script.token } } } };
     }
-    button.addEventListener("click", () => {
+    const duringWindowCapture = script.matchedResponse?.duringWindowCapture === true;
+    const clickTarget = duringWindowCapture ? window : button;
+    clickTarget.addEventListener("click", (event) => {
+      if (duringWindowCapture && !event.composedPath().includes(button)) return;
       if (script.unrelatedResponse) {
         sleep(script.unrelatedResponse.atMs).then(() =>
           browse(script.unrelatedResponse.continuation),
@@ -78,15 +86,14 @@ const sortPage = (
       }
       if (script.matchedResponse) {
         const m = script.matchedResponse;
-        sleep(m.atMs)
-          .then(() => browse(script.token))
-          .then((json) => {
-            if (m.renderIds !== null) {
-              renderGrid(m.renderIds ?? json.videos.map((v) => v.videoId), m.reuseLinks);
-            }
-          });
+        const response = m.atMs === 0 ? browse(script.token) : sleep(m.atMs).then(() => browse(script.token));
+        response.then((json) => {
+          if (m.renderIds !== null) {
+            renderGrid(m.renderIds ?? json.videos.map((v) => v.videoId), m.reuseLinks);
+          }
+        });
       }
-    });
+    }, duringWindowCapture);
   });
 </script>
 </body></html>`;
@@ -491,6 +498,93 @@ ytTest(
     );
   },
 );
+
+for (const clickIssuesRequest of [false, true]) {
+  ytTest(
+    clickIssuesRequest
+      ? "uses the sort click's response after an earlier same-token request responds"
+      : "rejects a response to a same-token request sent before the sort click",
+    async ({ page, eventWatcher }) => {
+      const videoIds = ["BBBBBBBBBBB"];
+      await page.route(
+        "https://synthetic.test/**",
+        routePage(
+          sortPage({
+            2: {
+              token: "sort-oldest",
+              ...(clickIssuesRequest
+                ? { matchedResponse: { atMs: 0, duringWindowCapture: true } }
+                : { preResponseRerender: { atMs: 0, videoIds } }),
+            },
+          }),
+        ),
+      );
+      let releaseEarlierResponse!: () => void;
+      const holdEarlierResponse = new Promise<void>((resolve) => {
+        releaseEarlierResponse = resolve;
+      });
+      let releaseClickResponse!: () => void;
+      const holdClickResponse = new Promise<void>((resolve) => {
+        releaseClickResponse = resolve;
+      });
+      const browseUrl = "https://synthetic.test/youtubei/v1/browse";
+      await page.route(browseUrl, async (route) => {
+        await holdClickResponse;
+        await browseRoute({ "sort-oldest": { videoIds } })(route);
+      });
+      await page.route(
+        browseUrl,
+        async (route) => {
+          await holdEarlierResponse;
+          await browseRoute({
+            "sort-oldest": { videoIds: clickIssuesRequest ? ["CCCCCCCCCCC"] : videoIds },
+          })(route);
+        },
+        { times: 1 },
+      );
+      await page.goto("https://synthetic.test/@example/videos");
+
+      const channel = new YtChannelPage("@example", page, eventWatcher);
+      const firstVideo = page.locator("#contents a").first().describe("First visible video");
+      const expectedHref = `/watch?v=${videoIds[0]}`;
+      await ytTest.step(
+        "Click the sort chip while an earlier same-token request is pending",
+        async () => {
+          const sorting = channel.navigateToSort("Oldest", {
+            timeout: clickIssuesRequest ? 4_000 : 2_200,
+            click: async (control) => {
+              try {
+                const earlierRequest = page.waitForRequest(browseUrl);
+                await page.evaluate(() => {
+                  void fetch("/youtubei/v1/browse", {
+                    method: "POST",
+                    body: JSON.stringify({ continuation: "sort-oldest" }),
+                  });
+                });
+                const request = await earlierRequest;
+                await control.click({ timeout: 2_000 });
+                const earlierResponse = page.waitForResponse(
+                  (response) => response.request() === request,
+                );
+                releaseEarlierResponse();
+                await earlierResponse;
+                releaseClickResponse();
+                if (clickIssuesRequest)
+                  await expect(firstVideo).toHaveAttribute("href", expectedHref);
+              } finally {
+                releaseEarlierResponse();
+                releaseClickResponse();
+              }
+            },
+          });
+          if (clickIssuesRequest) await sorting;
+          else await expect(sorting).rejects.toThrow(/No \/youtubei\/v1\/browse response matched/);
+          await expect(firstVideo).toHaveAttribute("href", expectedHref);
+        },
+      );
+    },
+  );
+}
 
 ytTest(
   "fails closed when no browse response matches the chip's continuation token",
