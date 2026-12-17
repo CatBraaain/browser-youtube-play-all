@@ -57,7 +57,6 @@
       a:focus-visible {
         outline: 2px solid currentColor;
       }
-      td.not-checked,
       td.not-run,
       td.passed,
       td.failed {
@@ -82,14 +81,6 @@
           <option value="firefox-desktop-e2e">Firefox desktop</option>
         </select>
       </label>
-      <label
-        >Navigation
-        <select id="route">
-          <option value="hard" selected="">hard</option>
-          <option value="soft1">soft1</option>
-          <option value="soft2">soft2</option>
-        </select>
-      </label>
       <p id="status"></p>
     </div>
     <main>
@@ -107,140 +98,50 @@
               </tr>
             </thead>
             <tbody>
-              <tr data-route="hard" data-category="Videos" data-sort="Latest">
+              <tr data-category="Videos" data-sort="Latest">
                 <th scope="row">Videos · Latest</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Videos" data-sort="Latest">
-                <th scope="row">Videos · Latest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Videos" data-sort="Latest">
-                <th scope="row">Videos · Latest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Videos" data-sort="Popular">
+              <tr data-category="Videos" data-sort="Popular">
                 <th scope="row">Videos · Popular</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Videos" data-sort="Popular">
-                <th scope="row">Videos · Popular</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Videos" data-sort="Popular">
-                <th scope="row">Videos · Popular</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Videos" data-sort="Oldest">
+              <tr data-category="Videos" data-sort="Oldest">
                 <th scope="row">Videos · Oldest</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Videos" data-sort="Oldest">
-                <th scope="row">Videos · Oldest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Videos" data-sort="Oldest">
-                <th scope="row">Videos · Oldest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Shorts" data-sort="Latest">
+              <tr data-category="Shorts" data-sort="Latest">
                 <th scope="row">Shorts · Latest</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Shorts" data-sort="Latest">
-                <th scope="row">Shorts · Latest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Shorts" data-sort="Latest">
-                <th scope="row">Shorts · Latest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Shorts" data-sort="Popular">
+              <tr data-category="Shorts" data-sort="Popular">
                 <th scope="row">Shorts · Popular</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Shorts" data-sort="Popular">
-                <th scope="row">Shorts · Popular</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Shorts" data-sort="Popular">
-                <th scope="row">Shorts · Popular</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Shorts" data-sort="Oldest">
+              <tr data-category="Shorts" data-sort="Oldest">
                 <th scope="row">Shorts · Oldest</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Shorts" data-sort="Oldest">
-                <th scope="row">Shorts · Oldest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Shorts" data-sort="Oldest">
-                <th scope="row">Shorts · Oldest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Streams" data-sort="Latest">
+              <tr data-category="Streams" data-sort="Latest">
                 <th scope="row">Streams · Latest</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Streams" data-sort="Latest">
-                <th scope="row">Streams · Latest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Streams" data-sort="Latest">
-                <th scope="row">Streams · Latest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Streams" data-sort="Popular">
+              <tr data-category="Streams" data-sort="Popular">
                 <th scope="row">Streams · Popular</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Streams" data-sort="Popular">
-                <th scope="row">Streams · Popular</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Streams" data-sort="Popular">
-                <th scope="row">Streams · Popular</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Streams" data-sort="Oldest">
+              <tr data-category="Streams" data-sort="Oldest">
                 <th scope="row">Streams · Oldest</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
-              </tr>
-              <tr data-route="soft1" data-category="Streams" data-sort="Oldest">
-                <th scope="row">Streams · Oldest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Streams" data-sort="Oldest">
-                <th scope="row">Streams · Oldest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
               </tr>
             </tbody>
           </table>
@@ -256,140 +157,50 @@
               </tr>
             </thead>
             <tbody>
-              <tr data-route="hard" data-category="Videos" data-sort="Latest">
+              <tr data-category="Videos" data-sort="Latest">
                 <th scope="row">Videos · Latest</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Videos" data-sort="Latest">
-                <th scope="row">Videos · Latest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Videos" data-sort="Latest">
-                <th scope="row">Videos · Latest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Videos" data-sort="Popular">
+              <tr data-category="Videos" data-sort="Popular">
                 <th scope="row">Videos · Popular</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Videos" data-sort="Popular">
-                <th scope="row">Videos · Popular</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Videos" data-sort="Popular">
-                <th scope="row">Videos · Popular</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Videos" data-sort="Oldest">
+              <tr data-category="Videos" data-sort="Oldest">
                 <th scope="row">Videos · Oldest</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Videos" data-sort="Oldest">
-                <th scope="row">Videos · Oldest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Videos" data-sort="Oldest">
-                <th scope="row">Videos · Oldest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Shorts" data-sort="Latest">
+              <tr data-category="Shorts" data-sort="Latest">
                 <th scope="row">Shorts · Latest</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Shorts" data-sort="Latest">
-                <th scope="row">Shorts · Latest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Shorts" data-sort="Latest">
-                <th scope="row">Shorts · Latest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Shorts" data-sort="Popular">
+              <tr data-category="Shorts" data-sort="Popular">
                 <th scope="row">Shorts · Popular</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Shorts" data-sort="Popular">
-                <th scope="row">Shorts · Popular</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Shorts" data-sort="Popular">
-                <th scope="row">Shorts · Popular</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Shorts" data-sort="Oldest">
+              <tr data-category="Shorts" data-sort="Oldest">
                 <th scope="row">Shorts · Oldest</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Shorts" data-sort="Oldest">
-                <th scope="row">Shorts · Oldest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Shorts" data-sort="Oldest">
-                <th scope="row">Shorts · Oldest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Streams" data-sort="Latest">
+              <tr data-category="Streams" data-sort="Latest">
                 <th scope="row">Streams · Latest</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Streams" data-sort="Latest">
-                <th scope="row">Streams · Latest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Streams" data-sort="Latest">
-                <th scope="row">Streams · Latest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Streams" data-sort="Popular">
+              <tr data-category="Streams" data-sort="Popular">
                 <th scope="row">Streams · Popular</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Streams" data-sort="Popular">
-                <th scope="row">Streams · Popular</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Streams" data-sort="Popular">
-                <th scope="row">Streams · Popular</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Streams" data-sort="Oldest">
+              <tr data-category="Streams" data-sort="Oldest">
                 <th scope="row">Streams · Oldest</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
-              </tr>
-              <tr data-route="soft1" data-category="Streams" data-sort="Oldest">
-                <th scope="row">Streams · Oldest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Streams" data-sort="Oldest">
-                <th scope="row">Streams · Oldest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
               </tr>
             </tbody>
           </table>
@@ -411,172 +222,64 @@
               </tr>
             </thead>
             <tbody>
-              <tr data-route="hard" data-category="Videos" data-sort="Latest">
+              <tr data-category="Videos" data-sort="Latest">
                 <th scope="row">Videos · Latest</th>
                 <td data-stage="public-state"></td>
                 <td data-stage="members-button"></td>
                 <td data-stage="members-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Videos" data-sort="Latest">
-                <th scope="row">Videos · Latest</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Videos" data-sort="Latest">
-                <th scope="row">Videos · Latest</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Videos" data-sort="Popular">
+              <tr data-category="Videos" data-sort="Popular">
                 <th scope="row">Videos · Popular</th>
                 <td data-stage="public-state"></td>
                 <td data-stage="members-hidden"></td>
                 <td>—</td>
               </tr>
-              <tr data-route="soft1" data-category="Videos" data-sort="Popular">
-                <th scope="row">Videos · Popular</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-hidden"></td>
-                <td>—</td>
-              </tr>
-              <tr data-route="soft2" data-category="Videos" data-sort="Popular">
-                <th scope="row">Videos · Popular</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-hidden"></td>
-                <td>—</td>
-              </tr>
-              <tr data-route="hard" data-category="Videos" data-sort="Oldest">
+              <tr data-category="Videos" data-sort="Oldest">
                 <th scope="row">Videos · Oldest</th>
                 <td data-stage="public-state"></td>
                 <td data-stage="members-button"></td>
                 <td data-stage="members-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Videos" data-sort="Oldest">
-                <th scope="row">Videos · Oldest</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Videos" data-sort="Oldest">
-                <th scope="row">Videos · Oldest</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Shorts" data-sort="Latest">
+              <tr data-category="Shorts" data-sort="Latest">
                 <th scope="row">Shorts · Latest</th>
                 <td data-stage="public-state"></td>
                 <td data-stage="members-button"></td>
                 <td data-stage="members-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Shorts" data-sort="Latest">
-                <th scope="row">Shorts · Latest</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Shorts" data-sort="Latest">
-                <th scope="row">Shorts · Latest</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Shorts" data-sort="Popular">
+              <tr data-category="Shorts" data-sort="Popular">
                 <th scope="row">Shorts · Popular</th>
                 <td data-stage="public-state"></td>
                 <td data-stage="members-hidden"></td>
                 <td>—</td>
               </tr>
-              <tr data-route="soft1" data-category="Shorts" data-sort="Popular">
-                <th scope="row">Shorts · Popular</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-hidden"></td>
-                <td>—</td>
-              </tr>
-              <tr data-route="soft2" data-category="Shorts" data-sort="Popular">
-                <th scope="row">Shorts · Popular</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-hidden"></td>
-                <td>—</td>
-              </tr>
-              <tr data-route="hard" data-category="Shorts" data-sort="Oldest">
+              <tr data-category="Shorts" data-sort="Oldest">
                 <th scope="row">Shorts · Oldest</th>
                 <td data-stage="public-state"></td>
                 <td data-stage="members-button"></td>
                 <td data-stage="members-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Shorts" data-sort="Oldest">
-                <th scope="row">Shorts · Oldest</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Shorts" data-sort="Oldest">
-                <th scope="row">Shorts · Oldest</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Streams" data-sort="Latest">
+              <tr data-category="Streams" data-sort="Latest">
                 <th scope="row">Streams · Latest</th>
                 <td data-stage="public-state"></td>
                 <td data-stage="members-button"></td>
                 <td data-stage="members-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Streams" data-sort="Latest">
-                <th scope="row">Streams · Latest</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Streams" data-sort="Latest">
-                <th scope="row">Streams · Latest</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Streams" data-sort="Popular">
+              <tr data-category="Streams" data-sort="Popular">
                 <th scope="row">Streams · Popular</th>
                 <td data-stage="public-state"></td>
                 <td data-stage="members-hidden"></td>
                 <td>—</td>
               </tr>
-              <tr data-route="soft1" data-category="Streams" data-sort="Popular">
-                <th scope="row">Streams · Popular</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-hidden"></td>
-                <td>—</td>
-              </tr>
-              <tr data-route="soft2" data-category="Streams" data-sort="Popular">
-                <th scope="row">Streams · Popular</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-hidden"></td>
-                <td>—</td>
-              </tr>
-              <tr data-route="hard" data-category="Streams" data-sort="Oldest">
+              <tr data-category="Streams" data-sort="Oldest">
                 <th scope="row">Streams · Oldest</th>
                 <td data-stage="public-state"></td>
                 <td data-stage="members-button"></td>
                 <td data-stage="members-destination"></td>
-              </tr>
-              <tr data-route="soft1" data-category="Streams" data-sort="Oldest">
-                <th scope="row">Streams · Oldest</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Streams" data-sort="Oldest">
-                <th scope="row">Streams · Oldest</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-button"></td>
-                <td class="not-checked">Not checked on this route</td>
               </tr>
             </tbody>
           </table>
         </div>
-        <div class="block" data-case="D03" data-route="hard">
+        <div class="block" data-case="D03">
           <h3>Dropdown (D03)</h3>
           <table>
             <thead>
@@ -615,95 +318,50 @@
               </tr>
             </thead>
             <tbody>
-              <tr data-route="hard" data-category="Videos" data-sort="Latest">
+              <tr data-category="Videos" data-sort="Latest">
                 <th scope="row">Videos · Latest</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Videos" data-sort="Latest">
-                <th scope="row">Videos · Latest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Videos" data-sort="Popular">
+              <tr data-category="Videos" data-sort="Popular">
                 <th scope="row">Videos · Popular</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Videos" data-sort="Popular">
-                <th scope="row">Videos · Popular</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Videos" data-sort="Oldest">
+              <tr data-category="Videos" data-sort="Oldest">
                 <th scope="row">Videos · Oldest</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Videos" data-sort="Oldest">
-                <th scope="row">Videos · Oldest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Shorts" data-sort="Latest">
+              <tr data-category="Shorts" data-sort="Latest">
                 <th scope="row">Shorts · Latest</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Shorts" data-sort="Latest">
-                <th scope="row">Shorts · Latest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Shorts" data-sort="Popular">
+              <tr data-category="Shorts" data-sort="Popular">
                 <th scope="row">Shorts · Popular</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Shorts" data-sort="Popular">
-                <th scope="row">Shorts · Popular</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Shorts" data-sort="Oldest">
+              <tr data-category="Shorts" data-sort="Oldest">
                 <th scope="row">Shorts · Oldest</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Shorts" data-sort="Oldest">
-                <th scope="row">Shorts · Oldest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Streams" data-sort="Latest">
+              <tr data-category="Streams" data-sort="Latest">
                 <th scope="row">Streams · Latest</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Streams" data-sort="Latest">
-                <th scope="row">Streams · Latest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Streams" data-sort="Popular">
+              <tr data-category="Streams" data-sort="Popular">
                 <th scope="row">Streams · Popular</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Streams" data-sort="Popular">
-                <th scope="row">Streams · Popular</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Streams" data-sort="Oldest">
+              <tr data-category="Streams" data-sort="Oldest">
                 <th scope="row">Streams · Oldest</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
-              </tr>
-              <tr data-route="soft1" data-category="Streams" data-sort="Oldest">
-                <th scope="row">Streams · Oldest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
               </tr>
             </tbody>
           </table>
@@ -719,95 +377,50 @@
               </tr>
             </thead>
             <tbody>
-              <tr data-route="hard" data-category="Videos" data-sort="Latest">
+              <tr data-category="Videos" data-sort="Latest">
                 <th scope="row">Videos · Latest</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Videos" data-sort="Latest">
-                <th scope="row">Videos · Latest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Videos" data-sort="Popular">
+              <tr data-category="Videos" data-sort="Popular">
                 <th scope="row">Videos · Popular</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Videos" data-sort="Popular">
-                <th scope="row">Videos · Popular</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Videos" data-sort="Oldest">
+              <tr data-category="Videos" data-sort="Oldest">
                 <th scope="row">Videos · Oldest</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Videos" data-sort="Oldest">
-                <th scope="row">Videos · Oldest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Shorts" data-sort="Latest">
+              <tr data-category="Shorts" data-sort="Latest">
                 <th scope="row">Shorts · Latest</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Shorts" data-sort="Latest">
-                <th scope="row">Shorts · Latest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Shorts" data-sort="Popular">
+              <tr data-category="Shorts" data-sort="Popular">
                 <th scope="row">Shorts · Popular</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Shorts" data-sort="Popular">
-                <th scope="row">Shorts · Popular</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Shorts" data-sort="Oldest">
+              <tr data-category="Shorts" data-sort="Oldest">
                 <th scope="row">Shorts · Oldest</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Shorts" data-sort="Oldest">
-                <th scope="row">Shorts · Oldest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Streams" data-sort="Latest">
+              <tr data-category="Streams" data-sort="Latest">
                 <th scope="row">Streams · Latest</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Streams" data-sort="Latest">
-                <th scope="row">Streams · Latest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Streams" data-sort="Popular">
+              <tr data-category="Streams" data-sort="Popular">
                 <th scope="row">Streams · Popular</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Streams" data-sort="Popular">
-                <th scope="row">Streams · Popular</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Streams" data-sort="Oldest">
+              <tr data-category="Streams" data-sort="Oldest">
                 <th scope="row">Streams · Oldest</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
-              </tr>
-              <tr data-route="soft1" data-category="Streams" data-sort="Oldest">
-                <th scope="row">Streams · Oldest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
               </tr>
             </tbody>
           </table>
@@ -829,118 +442,64 @@
               </tr>
             </thead>
             <tbody>
-              <tr data-route="hard" data-category="Videos" data-sort="Latest">
+              <tr data-category="Videos" data-sort="Latest">
                 <th scope="row">Videos · Latest</th>
                 <td data-stage="public-state"></td>
                 <td data-stage="members-button"></td>
                 <td data-stage="members-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Videos" data-sort="Latest">
-                <th scope="row">Videos · Latest</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Videos" data-sort="Popular">
+              <tr data-category="Videos" data-sort="Popular">
                 <th scope="row">Videos · Popular</th>
                 <td data-stage="public-state"></td>
                 <td data-stage="members-hidden"></td>
                 <td>—</td>
               </tr>
-              <tr data-route="soft1" data-category="Videos" data-sort="Popular">
-                <th scope="row">Videos · Popular</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-hidden"></td>
-                <td>—</td>
-              </tr>
-              <tr data-route="hard" data-category="Videos" data-sort="Oldest">
+              <tr data-category="Videos" data-sort="Oldest">
                 <th scope="row">Videos · Oldest</th>
                 <td data-stage="public-state"></td>
                 <td data-stage="members-button"></td>
                 <td data-stage="members-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Videos" data-sort="Oldest">
-                <th scope="row">Videos · Oldest</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Shorts" data-sort="Latest">
+              <tr data-category="Shorts" data-sort="Latest">
                 <th scope="row">Shorts · Latest</th>
                 <td data-stage="public-state"></td>
                 <td data-stage="members-button"></td>
                 <td data-stage="members-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Shorts" data-sort="Latest">
-                <th scope="row">Shorts · Latest</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Shorts" data-sort="Popular">
+              <tr data-category="Shorts" data-sort="Popular">
                 <th scope="row">Shorts · Popular</th>
                 <td data-stage="public-state"></td>
                 <td data-stage="members-hidden"></td>
                 <td>—</td>
               </tr>
-              <tr data-route="soft1" data-category="Shorts" data-sort="Popular">
-                <th scope="row">Shorts · Popular</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-hidden"></td>
-                <td>—</td>
-              </tr>
-              <tr data-route="hard" data-category="Shorts" data-sort="Oldest">
+              <tr data-category="Shorts" data-sort="Oldest">
                 <th scope="row">Shorts · Oldest</th>
                 <td data-stage="public-state"></td>
                 <td data-stage="members-button"></td>
                 <td data-stage="members-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Shorts" data-sort="Oldest">
-                <th scope="row">Shorts · Oldest</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Streams" data-sort="Latest">
+              <tr data-category="Streams" data-sort="Latest">
                 <th scope="row">Streams · Latest</th>
                 <td data-stage="public-state"></td>
                 <td data-stage="members-button"></td>
                 <td data-stage="members-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Streams" data-sort="Latest">
-                <th scope="row">Streams · Latest</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Streams" data-sort="Popular">
+              <tr data-category="Streams" data-sort="Popular">
                 <th scope="row">Streams · Popular</th>
                 <td data-stage="public-state"></td>
                 <td data-stage="members-hidden"></td>
                 <td>—</td>
               </tr>
-              <tr data-route="soft1" data-category="Streams" data-sort="Popular">
-                <th scope="row">Streams · Popular</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-hidden"></td>
-                <td>—</td>
-              </tr>
-              <tr data-route="hard" data-category="Streams" data-sort="Oldest">
+              <tr data-category="Streams" data-sort="Oldest">
                 <th scope="row">Streams · Oldest</th>
                 <td data-stage="public-state"></td>
                 <td data-stage="members-button"></td>
                 <td data-stage="members-destination"></td>
-              </tr>
-              <tr data-route="soft1" data-category="Streams" data-sort="Oldest">
-                <th scope="row">Streams · Oldest</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-button"></td>
-                <td class="not-checked">Not checked on this route</td>
               </tr>
             </tbody>
           </table>
         </div>
-        <div class="block" data-case="D03" data-route="hard">
+        <div class="block" data-case="D03">
           <h3>Dropdown (D03)</h3>
           <table>
             <thead>
@@ -979,140 +538,50 @@
               </tr>
             </thead>
             <tbody>
-              <tr data-route="hard" data-category="Videos" data-sort="Latest">
+              <tr data-category="Videos" data-sort="Latest">
                 <th scope="row">Videos · Latest</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Videos" data-sort="Latest">
-                <th scope="row">Videos · Latest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Videos" data-sort="Latest">
-                <th scope="row">Videos · Latest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Videos" data-sort="Popular">
+              <tr data-category="Videos" data-sort="Popular">
                 <th scope="row">Videos · Popular</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Videos" data-sort="Popular">
-                <th scope="row">Videos · Popular</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Videos" data-sort="Popular">
-                <th scope="row">Videos · Popular</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Videos" data-sort="Oldest">
+              <tr data-category="Videos" data-sort="Oldest">
                 <th scope="row">Videos · Oldest</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Videos" data-sort="Oldest">
-                <th scope="row">Videos · Oldest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Videos" data-sort="Oldest">
-                <th scope="row">Videos · Oldest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Shorts" data-sort="Latest">
+              <tr data-category="Shorts" data-sort="Latest">
                 <th scope="row">Shorts · Latest</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Shorts" data-sort="Latest">
-                <th scope="row">Shorts · Latest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Shorts" data-sort="Latest">
-                <th scope="row">Shorts · Latest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Shorts" data-sort="Popular">
+              <tr data-category="Shorts" data-sort="Popular">
                 <th scope="row">Shorts · Popular</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Shorts" data-sort="Popular">
-                <th scope="row">Shorts · Popular</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Shorts" data-sort="Popular">
-                <th scope="row">Shorts · Popular</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Shorts" data-sort="Oldest">
+              <tr data-category="Shorts" data-sort="Oldest">
                 <th scope="row">Shorts · Oldest</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Shorts" data-sort="Oldest">
-                <th scope="row">Shorts · Oldest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Shorts" data-sort="Oldest">
-                <th scope="row">Shorts · Oldest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Streams" data-sort="Latest">
+              <tr data-category="Streams" data-sort="Latest">
                 <th scope="row">Streams · Latest</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Streams" data-sort="Latest">
-                <th scope="row">Streams · Latest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Streams" data-sort="Latest">
-                <th scope="row">Streams · Latest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Streams" data-sort="Popular">
+              <tr data-category="Streams" data-sort="Popular">
                 <th scope="row">Streams · Popular</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Streams" data-sort="Popular">
-                <th scope="row">Streams · Popular</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Streams" data-sort="Popular">
-                <th scope="row">Streams · Popular</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Streams" data-sort="Oldest">
+              <tr data-category="Streams" data-sort="Oldest">
                 <th scope="row">Streams · Oldest</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
-              </tr>
-              <tr data-route="soft1" data-category="Streams" data-sort="Oldest">
-                <th scope="row">Streams · Oldest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Streams" data-sort="Oldest">
-                <th scope="row">Streams · Oldest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
               </tr>
             </tbody>
           </table>
@@ -1128,140 +597,50 @@
               </tr>
             </thead>
             <tbody>
-              <tr data-route="hard" data-category="Videos" data-sort="Latest">
+              <tr data-category="Videos" data-sort="Latest">
                 <th scope="row">Videos · Latest</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Videos" data-sort="Latest">
-                <th scope="row">Videos · Latest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Videos" data-sort="Latest">
-                <th scope="row">Videos · Latest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Videos" data-sort="Popular">
+              <tr data-category="Videos" data-sort="Popular">
                 <th scope="row">Videos · Popular</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Videos" data-sort="Popular">
-                <th scope="row">Videos · Popular</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Videos" data-sort="Popular">
-                <th scope="row">Videos · Popular</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Videos" data-sort="Oldest">
+              <tr data-category="Videos" data-sort="Oldest">
                 <th scope="row">Videos · Oldest</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Videos" data-sort="Oldest">
-                <th scope="row">Videos · Oldest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Videos" data-sort="Oldest">
-                <th scope="row">Videos · Oldest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Shorts" data-sort="Latest">
+              <tr data-category="Shorts" data-sort="Latest">
                 <th scope="row">Shorts · Latest</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Shorts" data-sort="Latest">
-                <th scope="row">Shorts · Latest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Shorts" data-sort="Latest">
-                <th scope="row">Shorts · Latest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Shorts" data-sort="Popular">
+              <tr data-category="Shorts" data-sort="Popular">
                 <th scope="row">Shorts · Popular</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Shorts" data-sort="Popular">
-                <th scope="row">Shorts · Popular</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Shorts" data-sort="Popular">
-                <th scope="row">Shorts · Popular</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Shorts" data-sort="Oldest">
+              <tr data-category="Shorts" data-sort="Oldest">
                 <th scope="row">Shorts · Oldest</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Shorts" data-sort="Oldest">
-                <th scope="row">Shorts · Oldest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Shorts" data-sort="Oldest">
-                <th scope="row">Shorts · Oldest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Streams" data-sort="Latest">
+              <tr data-category="Streams" data-sort="Latest">
                 <th scope="row">Streams · Latest</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Streams" data-sort="Latest">
-                <th scope="row">Streams · Latest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Streams" data-sort="Latest">
-                <th scope="row">Streams · Latest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Streams" data-sort="Popular">
+              <tr data-category="Streams" data-sort="Popular">
                 <th scope="row">Streams · Popular</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Streams" data-sort="Popular">
-                <th scope="row">Streams · Popular</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Streams" data-sort="Popular">
-                <th scope="row">Streams · Popular</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Streams" data-sort="Oldest">
+              <tr data-category="Streams" data-sort="Oldest">
                 <th scope="row">Streams · Oldest</th>
                 <td data-stage="public-button"></td>
                 <td data-stage="public-destination"></td>
-              </tr>
-              <tr data-route="soft1" data-category="Streams" data-sort="Oldest">
-                <th scope="row">Streams · Oldest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Streams" data-sort="Oldest">
-                <th scope="row">Streams · Oldest</th>
-                <td data-stage="public-button"></td>
-                <td class="not-checked">Not checked on this route</td>
               </tr>
             </tbody>
           </table>
@@ -1283,172 +662,64 @@
               </tr>
             </thead>
             <tbody>
-              <tr data-route="hard" data-category="Videos" data-sort="Latest">
+              <tr data-category="Videos" data-sort="Latest">
                 <th scope="row">Videos · Latest</th>
                 <td data-stage="public-state"></td>
                 <td data-stage="members-button"></td>
                 <td data-stage="members-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Videos" data-sort="Latest">
-                <th scope="row">Videos · Latest</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Videos" data-sort="Latest">
-                <th scope="row">Videos · Latest</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Videos" data-sort="Popular">
+              <tr data-category="Videos" data-sort="Popular">
                 <th scope="row">Videos · Popular</th>
                 <td data-stage="public-state"></td>
                 <td data-stage="members-hidden"></td>
                 <td>—</td>
               </tr>
-              <tr data-route="soft1" data-category="Videos" data-sort="Popular">
-                <th scope="row">Videos · Popular</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-hidden"></td>
-                <td>—</td>
-              </tr>
-              <tr data-route="soft2" data-category="Videos" data-sort="Popular">
-                <th scope="row">Videos · Popular</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-hidden"></td>
-                <td>—</td>
-              </tr>
-              <tr data-route="hard" data-category="Videos" data-sort="Oldest">
+              <tr data-category="Videos" data-sort="Oldest">
                 <th scope="row">Videos · Oldest</th>
                 <td data-stage="public-state"></td>
                 <td data-stage="members-button"></td>
                 <td data-stage="members-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Videos" data-sort="Oldest">
-                <th scope="row">Videos · Oldest</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Videos" data-sort="Oldest">
-                <th scope="row">Videos · Oldest</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Shorts" data-sort="Latest">
+              <tr data-category="Shorts" data-sort="Latest">
                 <th scope="row">Shorts · Latest</th>
                 <td data-stage="public-state"></td>
                 <td data-stage="members-button"></td>
                 <td data-stage="members-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Shorts" data-sort="Latest">
-                <th scope="row">Shorts · Latest</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Shorts" data-sort="Latest">
-                <th scope="row">Shorts · Latest</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Shorts" data-sort="Popular">
+              <tr data-category="Shorts" data-sort="Popular">
                 <th scope="row">Shorts · Popular</th>
                 <td data-stage="public-state"></td>
                 <td data-stage="members-hidden"></td>
                 <td>—</td>
               </tr>
-              <tr data-route="soft1" data-category="Shorts" data-sort="Popular">
-                <th scope="row">Shorts · Popular</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-hidden"></td>
-                <td>—</td>
-              </tr>
-              <tr data-route="soft2" data-category="Shorts" data-sort="Popular">
-                <th scope="row">Shorts · Popular</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-hidden"></td>
-                <td>—</td>
-              </tr>
-              <tr data-route="hard" data-category="Shorts" data-sort="Oldest">
+              <tr data-category="Shorts" data-sort="Oldest">
                 <th scope="row">Shorts · Oldest</th>
                 <td data-stage="public-state"></td>
                 <td data-stage="members-button"></td>
                 <td data-stage="members-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Shorts" data-sort="Oldest">
-                <th scope="row">Shorts · Oldest</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Shorts" data-sort="Oldest">
-                <th scope="row">Shorts · Oldest</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Streams" data-sort="Latest">
+              <tr data-category="Streams" data-sort="Latest">
                 <th scope="row">Streams · Latest</th>
                 <td data-stage="public-state"></td>
                 <td data-stage="members-button"></td>
                 <td data-stage="members-destination"></td>
               </tr>
-              <tr data-route="soft1" data-category="Streams" data-sort="Latest">
-                <th scope="row">Streams · Latest</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Streams" data-sort="Latest">
-                <th scope="row">Streams · Latest</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="hard" data-category="Streams" data-sort="Popular">
+              <tr data-category="Streams" data-sort="Popular">
                 <th scope="row">Streams · Popular</th>
                 <td data-stage="public-state"></td>
                 <td data-stage="members-hidden"></td>
                 <td>—</td>
               </tr>
-              <tr data-route="soft1" data-category="Streams" data-sort="Popular">
-                <th scope="row">Streams · Popular</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-hidden"></td>
-                <td>—</td>
-              </tr>
-              <tr data-route="soft2" data-category="Streams" data-sort="Popular">
-                <th scope="row">Streams · Popular</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-hidden"></td>
-                <td>—</td>
-              </tr>
-              <tr data-route="hard" data-category="Streams" data-sort="Oldest">
+              <tr data-category="Streams" data-sort="Oldest">
                 <th scope="row">Streams · Oldest</th>
                 <td data-stage="public-state"></td>
                 <td data-stage="members-button"></td>
                 <td data-stage="members-destination"></td>
-              </tr>
-              <tr data-route="soft1" data-category="Streams" data-sort="Oldest">
-                <th scope="row">Streams · Oldest</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-button"></td>
-                <td class="not-checked">Not checked on this route</td>
-              </tr>
-              <tr data-route="soft2" data-category="Streams" data-sort="Oldest">
-                <th scope="row">Streams · Oldest</th>
-                <td data-stage="public-state"></td>
-                <td data-stage="members-button"></td>
-                <td class="not-checked">Not checked on this route</td>
               </tr>
             </tbody>
           </table>
         </div>
-        <div class="block" data-case="D03" data-route="hard">
+        <div class="block" data-case="D03">
           <h3>Dropdown (D03)</h3>
           <table>
             <thead>
@@ -1475,13 +746,12 @@
       </section>
     </main>
     <script>
+      const REVIEW_ROUTE = "hard";
       const RESULTS_DIR = "test-results";
       const EVIDENCE_ATTACHMENT_PREFIX = "e2e-evidence:";
       const CELL_TEXTS = { passed: "No screenshot", failed: "Failed", "not-run": "Not run" };
       const device = document.getElementById("device");
-      const route = document.getElementById("route");
       const status = document.getElementById("status");
-      const mobileSoft2Note = " — no runs for this combination (Chrome mobile excludes soft2)";
       let reportNote = "";
 
       async function loadResults() {
@@ -1641,18 +911,12 @@
         ];
       }
 
-      function cellRoute(cell) {
-        const row = cell.closest("tr");
-        const block = cell.closest(".block");
-        return row.dataset.route ?? block.dataset.route ?? null;
-      }
-
       function cellKey(cell) {
         const header = cell.closest("table").tHead.rows[0].cells[cell.cellIndex];
         return JSON.stringify([
           ...cellIdentity(cell),
           header.dataset.audience ?? null,
-          cellRoute(cell),
+          REVIEW_ROUTE,
           cell.dataset.stage,
         ]);
       }
@@ -1662,7 +926,7 @@
         return JSON.stringify([
           ...cellIdentity(cell),
           block.dataset.audience ?? null,
-          cellRoute(cell),
+          REVIEW_ROUTE,
           null,
         ]);
       }
@@ -1672,35 +936,20 @@
         for (const candidate of document.querySelectorAll("main > section")) {
           candidate.hidden = candidate !== section;
         }
-        for (const row of section.querySelectorAll("tr[data-route]")) {
-          row.hidden = row.dataset.route !== route.value;
-        }
-        for (const block of section.querySelectorAll(".block")) {
-          const visibleRows = [...block.querySelectorAll("tbody tr")].filter(
-            (row) => !row.hidden,
-          ).length;
-          block.hidden = visibleRows === 0;
-        }
         const shown = countShown(section);
         status.textContent =
           device.selectedOptions[0].textContent +
           " · " +
-          route.value +
+          REVIEW_ROUTE +
           " · " +
           describeResults(shown) +
-          reportNote +
-          (shown.routeRows === 0 ? mobileSoft2Note : "");
-      }
-
-      function isShown(element) {
-        return !element.closest("[hidden]");
+          reportNote;
       }
 
       function countShown(section) {
-        const rows = [...section.querySelectorAll("tbody tr")].filter(isShown);
-        const images = [...section.querySelectorAll("td[data-stage] img")].filter(isShown);
+        const rows = [...section.querySelectorAll("tbody tr")];
+        const images = [...section.querySelectorAll("td[data-stage] img")];
         return {
-          routeRows: section.querySelectorAll("tr[data-route]:not([hidden])").length,
           passed: countRows(rows, "passed"),
           failed: countRows(rows, "failed"),
           notRun: countRows(rows, "not-run"),
@@ -1724,7 +973,6 @@
       }
 
       device.addEventListener("change", apply);
-      route.addEventListener("change", apply);
       apply();
       loadResults();
     </script>

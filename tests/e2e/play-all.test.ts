@@ -2,28 +2,21 @@ import { expect, type Page, type TestInfo } from "@playwright/test";
 
 import { ytxTest, type EventWatcher } from "../fixture";
 import { PlayAllJourney, humanClick } from "../helpers/play-all-journey";
-import { PLAYLIST_PREFIXES } from "../utils";
 import {
   appleChannel,
-  d01OldestRows,
   d02HiddenRows,
   d02MembersLatestRows,
   d02MembersOldestRows,
-  d02PublicOldestRows,
+  publicOldestRows,
   nasaChannel,
   nasaMenuEntries,
   publicLatestAndPopularRows,
   publicMenuEntries,
   type CellRow,
   type MenuEntry,
-  type Route,
 } from "./combinations";
 
 ytxTest.use({ trace: "on" });
-
-function mobileSkipsSoft2(testInfo: TestInfo, route: Route) {
-  return testInfo.project.name.includes("mobile") && route === "soft2";
-}
 
 async function verifyCell(
   page: Page,
@@ -48,21 +41,9 @@ async function verifyCell(
   }
 }
 
-async function reachChannelHome(journey: PlayAllJourney, channel: string, route: Route) {
-  await ytxTest.step("Reach the channel home via search", async () => {
-    await journey.search(channel, route);
-    const resultsUrl = new URL(journey.page.url());
-    expect(resultsUrl.pathname).toBe("/results");
-    expect(resultsUrl.searchParams.get("search_query")).toBe(channel);
-    await journey.openHome(channel, route);
-    expect(new URL(journey.page.url()).pathname.toLowerCase().replace(/\/$/, "")).toBe(
-      `/${channel}`.toLowerCase(),
-    );
-  });
-}
-
-async function runD03Home(journey: PlayAllJourney, entries: MenuEntry[]) {
+async function runD03Home(journey: PlayAllJourney, channel: string, entries: MenuEntry[]) {
   await ytxTest.step("D03: Verify the home menu and capture its states", async () => {
+    await journey.openHome(channel, "hard");
     await expect(journey.toggle).toBeVisible({ timeout: 60_000 });
     await expect(journey.menu).toBeHidden();
     await humanClick(journey.toggle);
@@ -73,6 +54,7 @@ async function runD03Home(journey: PlayAllJourney, entries: MenuEntry[]) {
     await journey.capture("home-closed");
     await humanClick(journey.toggle);
     await expect(journey.menu).toBeVisible();
+    await journey.resolveChannelId();
     await journey.expectMenuEntries(entries);
     await journey.expectMenuInViewport();
     await journey.capture("home-open");
@@ -81,21 +63,11 @@ async function runD03Home(journey: PlayAllJourney, entries: MenuEntry[]) {
   });
 }
 
-async function reachPlaylistCategory(
-  journey: PlayAllJourney,
-  channel: string,
-  row: CellRow,
-  homeMenuEntries?: MenuEntry[],
-) {
-  if (row.route === "hard" && !homeMenuEntries) {
-    await ytxTest.step("Load the category directly", () =>
-      journey.openDirectCategory(channel, row.category),
-    );
-    return;
-  }
-  await reachChannelHome(journey, channel, row.route);
-  if (homeMenuEntries) await runD03Home(journey, homeMenuEntries);
-  await journey.openCategory(row.category, row.route);
+async function reachPlaylistCategory(journey: PlayAllJourney, channel: string, row: CellRow) {
+  await ytxTest.step("Load the category directly", async () => {
+    await journey.openDirectCategory(channel, row.category);
+    await journey.expectCategory(channel, row.category);
+  });
 }
 
 async function runPublicPlaylist(
@@ -111,9 +83,10 @@ async function runPublicPlaylist(
     ...row,
     audience: "Public",
   });
-  const homeMenuEntries = row.category === "Videos" && row.sort === "Latest" ? entries : undefined;
-  await reachPlaylistCategory(journey, channel, row, homeMenuEntries);
-  await journey.expectCategory(channel, row.category);
+  if (row.category === "Videos" && row.sort === "Latest") {
+    await runD03Home(journey, channel, entries);
+  }
+  await reachPlaylistCategory(journey, channel, row);
   await journey.selectSort(row.sort);
   await journey.expectSort(row.sort);
   if (membershipChannel) {
@@ -121,16 +94,10 @@ async function runPublicPlaylist(
     await journey.expectAudience("Public", row.category, row.sort);
   }
   const expectedListId = await ytxTest.step("Verify the public playlist link", async () => {
-    await journey.expectButton("Public", row.sort);
-    await journey.expectWorkingLink("Public", row.sort);
-    await journey.resolveChannelId();
-    const listId = PLAYLIST_PREFIXES.public[row.category][row.sort] + journey.channelId.slice(2);
-    const href = await journey.button("Public", row.sort).getAttribute("href");
-    expect(new URL(href!, journey.page.url()).searchParams.get("list")).toBe(listId);
+    const listId = await journey.expectPublicPlaylistLink(row.sort);
     await journey.capture("public-button");
     return listId;
   });
-  if (row.route !== "hard") return;
   await ytxTest.step("Open the public playlist and verify a video is visible", async () => {
     await journey.pressPlayAll("Public", row.sort);
     await journey.expectDestination();
@@ -155,7 +122,6 @@ async function runPublicOldest(
     audience: "Public",
   });
   await reachPlaylistCategory(journey, channel, row);
-  await journey.expectCategory(channel, row.category);
   if (!membershipChannel || row.category === "Videos") {
     await journey.selectSort("Latest");
     await journey.expectSort("Latest");
@@ -173,7 +139,7 @@ async function runPublicOldest(
     await journey.expectAudience("Public", row.category, "Oldest");
   }
   const checkShortsLink = !membershipChannel && row.category === "Shorts";
-  if (row.route === "hard" || checkShortsLink) await journey.saveGridIds(row.category, "Oldest", 1);
+  await journey.saveGridIds(row.category, "Oldest", 1);
   await journey.expectButton("Public", "Oldest");
   await journey.expectWorkingLink("Public", "Oldest");
   if (checkShortsLink) {
@@ -193,7 +159,6 @@ async function runPublicOldest(
     ).toBe(oldestId);
   }
   await journey.capture("public-button");
-  if (row.route !== "hard") return;
   await journey.resolveChannelId();
   await journey.pressPlayAll("Public", "Oldest");
   await journey.expectDestination();
@@ -207,7 +172,6 @@ async function runPublicOldest(
 async function runMembersLatest(journey: PlayAllJourney, row: CellRow) {
   await journey.defineCase({ case: "D02", channel: nasaChannel, ...row, audience: "Members only" });
   await reachPlaylistCategory(journey, nasaChannel, row);
-  await journey.expectCategory(nasaChannel, row.category);
   await journey.selectSort("Latest");
   await journey.expectSort("Latest");
   await journey.activateAudience("Public");
@@ -226,7 +190,6 @@ async function runMembersLatest(journey: PlayAllJourney, row: CellRow) {
   await journey.activateAudience("Members only");
   await journey.expectAudience("Members only", row.category, "Latest");
   await journey.expectWorkingLink("Members only", "Latest");
-  if (row.route !== "hard") return;
   await journey.saveFullMembersPlaylist(row.category);
   await journey.expectCategoryUnchanged();
   await journey.pressPlayAll("Members only", "Latest");
@@ -244,7 +207,6 @@ async function runMembersLatest(journey: PlayAllJourney, row: CellRow) {
 async function runMembersOldest(journey: PlayAllJourney, row: CellRow) {
   await journey.defineCase({ case: "D02", channel: nasaChannel, ...row, audience: "Members only" });
   await reachPlaylistCategory(journey, nasaChannel, row);
-  await journey.expectCategory(nasaChannel, row.category);
   await journey.selectSort("Oldest");
   await journey.expectSort("Oldest");
   await journey.activateAudience("Public");
@@ -257,7 +219,6 @@ async function runMembersOldest(journey: PlayAllJourney, row: CellRow) {
   await journey.expectButton("Members only", "Oldest");
   await journey.expectWorkingLink("Members only", "Oldest");
   await journey.capture("members-button");
-  if (row.route !== "hard") return;
   const lastRow = await journey.saveMembersOldestReference(row.category);
   await journey.expectCategoryUnchanged();
   await journey.pressPlayAll("Members only", "Oldest");
@@ -271,9 +232,7 @@ async function runMembersOldest(journey: PlayAllJourney, row: CellRow) {
 
 async function runHidden(journey: PlayAllJourney, row: CellRow) {
   await journey.defineCase({ case: "D02", channel: nasaChannel, ...row, audience: "Members only" });
-  await reachChannelHome(journey, nasaChannel, row.route);
-  await journey.openCategory(row.category, row.route);
-  await journey.expectCategory(nasaChannel, row.category);
+  await reachPlaylistCategory(journey, nasaChannel, row);
   await journey.selectSort(row.sort);
   await journey.expectSort(row.sort);
   await journey.activateAudience("Public");
@@ -298,18 +257,16 @@ ytxTest.describe("D01: Public on @Apple", () => {
     ytxTest(
       `D01: Public ${row.sort} links to the matching playlist on ${row.category} via ${row.route}`,
       async ({ page, eventWatcher }, testInfo) => {
-        ytxTest.skip(mobileSkipsSoft2(testInfo, row.route), "soft2 is desktop-only");
         await verifyCell(page, eventWatcher, testInfo, 240_000, (journey) =>
           runPublicPlaylist(journey, appleChannel, row, publicMenuEntries, false),
         );
       },
     );
   }
-  for (const row of d01OldestRows) {
+  for (const row of publicOldestRows) {
     ytxTest(
       `D01: Public Oldest selects the first channel video on ${row.category} via ${row.route}`,
       async ({ page, eventWatcher }, testInfo) => {
-        ytxTest.skip(mobileSkipsSoft2(testInfo, row.route), "soft2 is desktop-only");
         await verifyCell(page, eventWatcher, testInfo, 240_000, (journey) =>
           runPublicOldest(journey, appleChannel, row, false),
         );
@@ -323,18 +280,16 @@ ytxTest.describe("D02: Public on @NASASpaceFlight", () => {
     ytxTest(
       `D02: Public ${row.sort} links to the matching playlist on ${row.category} via ${row.route}`,
       async ({ page, eventWatcher }, testInfo) => {
-        ytxTest.skip(mobileSkipsSoft2(testInfo, row.route), "soft2 is desktop-only");
         await verifyCell(page, eventWatcher, testInfo, 240_000, (journey) =>
           runPublicPlaylist(journey, nasaChannel, row, nasaMenuEntries, true),
         );
       },
     );
   }
-  for (const row of d02PublicOldestRows) {
+  for (const row of publicOldestRows) {
     ytxTest(
       `D02: Public Oldest selects the first channel video on ${row.category} via ${row.route}`,
       async ({ page, eventWatcher }, testInfo) => {
-        ytxTest.skip(mobileSkipsSoft2(testInfo, row.route), "soft2 is desktop-only");
         await verifyCell(page, eventWatcher, testInfo, 240_000, (journey) =>
           runPublicOldest(journey, nasaChannel, row, true),
         );
@@ -348,7 +303,6 @@ ytxTest.describe("D02: Members only on @NASASpaceFlight", () => {
     ytxTest(
       `D02: Members only Latest keeps every playlist row on ${row.category} via ${row.route}`,
       async ({ page, eventWatcher }, testInfo) => {
-        ytxTest.skip(mobileSkipsSoft2(testInfo, row.route), "soft2 is desktop-only");
         await verifyCell(page, eventWatcher, testInfo, 300_000, (journey) =>
           runMembersLatest(journey, row),
         );
@@ -359,7 +313,6 @@ ytxTest.describe("D02: Members only on @NASASpaceFlight", () => {
     ytxTest(
       `D02: Members only Oldest selects the last playlist row on ${row.category} via ${row.route}`,
       async ({ page, eventWatcher }, testInfo) => {
-        ytxTest.skip(mobileSkipsSoft2(testInfo, row.route), "soft2 is desktop-only");
         await verifyCell(page, eventWatcher, testInfo, 300_000, (journey) =>
           runMembersOldest(journey, row),
         );
@@ -370,7 +323,6 @@ ytxTest.describe("D02: Members only on @NASASpaceFlight", () => {
     ytxTest(
       `D02: Members only hides Play All for ${row.category} in ${row.sort} via ${row.route}`,
       async ({ page, eventWatcher }, testInfo) => {
-        ytxTest.skip(mobileSkipsSoft2(testInfo, row.route), "soft2 is desktop-only");
         await verifyCell(page, eventWatcher, testInfo, 240_000, (journey) =>
           runHidden(journey, row),
         );

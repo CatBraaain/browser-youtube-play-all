@@ -1,18 +1,26 @@
 # テストケース
 
-YouTube Play All拡張の必要なテストを選ぶ利用者・開発者・agent向けの仕様。D01〜D03 は `tests/e2e/play-all.test.ts` の E2Eテストとして実装され、`tests/e2e/combinations.ts` の組合せ定義で駆動される。A01・E01・E02 は `tests/e2e/resolution.test.ts` で実行する。A02 は `tests/e2e/menu-resolution.test.ts` で実行する。
+本書は、YouTube Play All拡張のテストを選ぶ利用者・開発者・agent向けに、検証する条件・操作・期待結果と撮影範囲を定める。その他の実装方法は指定しない。
+
+D01〜D03 は `tests/e2e/play-all.test.ts` の E2Eテストとして実装され、`tests/e2e/combinations.ts` の組合せ定義で駆動される。A01・E01・E02 は `tests/e2e/resolution.test.ts` で実行する。A02 は `tests/e2e/menu-resolution.test.ts` で実行する。S01 は `tests/e2e/ui-sync.test.ts` で実行する。
 
 ## 適用範囲と凡例
 
 ### ナビゲーション経路
 
-次の表は、チャンネルカテゴリページまでの経路全体を示す。D01/D02 でカテゴリの URL を直接開く条件は、レビュー運用節に示す。A01・E01・E02 の hard は、最初に検証するカテゴリの URL を直接開く。「直接読み込み」は完全なページ読み込みを指す。
+hard では検索を経由せず、対象の URL を直接開いてページ全体を読み込む。
 
-| 遷移方法 | 検索への移動 | チャンネルhomeへの移動 | カテゴリへの移動 |
-| --- | --- | --- | --- |
-| hard | 直接読み込み | 直接読み込み | 直接読み込み |
-| soft1 | 再読み込みなし | チャンネルのサムネイルから再読み込みなし | 再読み込みなし |
-| soft2 | 再読み込みなし | チャンネル名から再読み込みなし | 再読み込みなし |
+| ケース | 直接開くページ |
+| --- | --- |
+| D01・D02 | 対象カテゴリ（Members only の Popular を含む） |
+| D03 | チャンネルホーム |
+| A01・E01・E02 | 最初に検証するカテゴリ |
+| A02 | 固定応答を使ったチャンネルホーム |
+
+soft1 と soft2 では、最初のチャンネルから検索結果、別のチャンネルのホーム、そのチャンネルのカテゴリまで、ページを再読み込みせずに移動する。検索結果で選ぶリンクが異なる。
+
+- soft1：チャンネルのサムネイル
+- soft2：チャンネル名
 
 並び順の選択と公開範囲フィルタの操作はページ遷移ではない。
 
@@ -20,13 +28,12 @@ YouTube Play All拡張の必要なテストを選ぶ利用者・開発者・agen
 
 各ケースを次の組合せで確認する。
 
-| 遷移方法・ケース | Chrome desktop | Chrome mobile | Firefox desktop |
+| ケース・経路 | Chrome desktop | Chrome mobile | Firefox desktop |
 | --- | --- | --- | --- |
-| hard | 対象 | 対象 | 対象 |
-| soft1 | 対象 | 対象 | 対象 |
-| soft2 | 対象 | 対象外 | 対象 |
+| D01〜D03・A01・E01・E02（hard） | 対象 | 対象 | 対象 |
 | A02（hard） | 対象 | 対象外 | 対象外 |
-| その他のケース | 対象 | 対象 | 対象 |
+| S01（soft1） | 対象 | 対象 | 対象 |
+| S01（soft2） | 対象 | 対象外 | 対象 |
 
 ### ボタン表示の組合せ
 
@@ -43,17 +50,18 @@ YouTube Play All拡張の必要なテストを選ぶ利用者・開発者・agen
 
 ## ケース一覧
 
-以下の D01〜D03 行が対象範囲を定める。E2Eテストが操作・期待結果・撮影箇所を実装する。D03 行より下のケースは自動検証のみを行う。
+D01〜D03 では自動検証とレビュー用の撮影を行う。その他のケースは自動検証のみ行う。
 
 | ID | 区分 | 対象ページ | カテゴリ | 並び順 | 公開範囲 | 遷移方法 |
 | --- | --- | --- | --- | --- | --- | --- |
-| D01 | 表示 / リンク先 | メンバーシップのないチャンネル @Apple のカテゴリ | Videos / Shorts / Streams | Latest / Popular / Oldest | Public | hard / soft1 / soft2 |
-| D02 | 表示 / リンク先 | メンバーシップのあるチャンネル @NASASpaceFlight のカテゴリ | Videos / Shorts / Streams | Latest / Popular / Oldest | Public / Members only | hard / soft1 / soft2 |
-| D03 | 表示 | チャンネルhome（各経路でカテゴリの前に到達） | — | — | Public / Members only | hard / soft1 / soft2 |
-| A01 | 非同期 | チャンネルカテゴリ | Videos | Oldest → Latest → Popular | Public / Members only | hard / soft1 / soft2 |
+| D01 | 表示 / リンク先 | メンバーシップのないチャンネル @Apple のカテゴリ | Videos / Shorts / Streams | Latest / Popular / Oldest | Public | hard |
+| D02 | 表示 / リンク先 | メンバーシップのあるチャンネル @NASASpaceFlight のカテゴリ | Videos / Shorts / Streams | Latest / Popular / Oldest | Public / Members only | hard |
+| D03 | 表示 | D01・D02 の各チャンネルのホーム | — | — | Public / Members only | hard |
+| A01 | 非同期 | チャンネルカテゴリ | Videos | Oldest → Latest → Popular | Public / Members only | hard |
 | A02 | 非同期 | メンバーシップのあるチャンネルの home | — | — | Public / Members only | hard |
-| E01 | エラー | チャンネルカテゴリ | Videos | Oldest → Popular | Public | hard / soft1 / soft2 |
-| E02 | エラー | チャンネルカテゴリ | Videos / Shorts / Streams | Latest / Oldest | Members only | hard / soft1 / soft2 |
+| E01 | エラー | チャンネルカテゴリ | Videos | Oldest → Popular | Public | hard |
+| E02 | エラー | チャンネルカテゴリ | Videos / Shorts / Streams | Latest / Oldest | Members only | hard |
+| S01 | チャンネル切り替え | 別のチャンネルのカテゴリ | Videos | Latest | Public | soft1 / soft2 |
 
 ### A01: Oldest解決の遅延
 
@@ -63,7 +71,7 @@ Videos / Oldest の解決が遅延している間に、視聴者が Oldest、次
 
 ### A02: 解決が遅延している間のリンク表示
 
-固定応答を使ってチャンネルhome を直接開き、公開の Videos / Oldest の解決だけを保留する。保留中も、解決済みの公開 Shorts / Oldest、Streams / Oldest とメンバー限定の各項目が、対応するプレイリストへの有効なリンクとして表示される。表示済みの項目は D03 の順序で並ぶ。Shorts / Oldest のリンクを開いた後、保留したままチャンネルのメニューを開き直す。保留を解除すると、公開 Videos / Oldest のリンクが D03 の順序に従って加わることを確認する。
+公開の Videos / Oldest の解決だけを保留する。保留中も、解決済みの公開 Shorts / Oldest、Streams / Oldest とメンバー限定の各項目が、対応するプレイリストへの有効なリンクとして表示される。表示済みの項目は D03 の順序で並ぶ。Shorts / Oldest のリンクを開いた後、保留したままチャンネルのメニューを開き直す。保留を解除すると、公開 Videos / Oldest のリンクが D03 の順序に従って加わることを確認する。
 
 ### E01: Oldest解決の失敗
 
@@ -76,17 +84,28 @@ Videos / Oldest 単体が解決できない。Oldest を選択し、表示され
 
 Members only フィルタが選択中で、そのカテゴリのメンバー限定プレイリスト単体が解決できない。ボタンは、選択中の並び順に応じて「Play All (Latest) (error)」または「Play All (Oldest) (error)」と表示する。
 
+### S01: チャンネル切り替え後のセレクターと UI 更新
+
+対応する経路とデバイスの組合せごとに、次の確認を1つのテストで1回行う（計5件）。
+
+1. チャンネル A の Videos / Public / Latest を直接開き、Play All ボタンのリンクを確認する。
+2. チャンネル B を検索し、指定の経路で B のホームを開いて Videos に移動する。A を開いた後の各遷移でページが再読み込みされていないことを確認する。
+3. hard と同じセレクターで、選択中の Latest、Play All ボタン、メニューを取得できることを確認する。
+4. ボタンとメニューがそれぞれ1つだけ存在することを確認する。ボタンは「Play All (Latest)」で、リンクは A から B の Videos / Latest に変わる。メニューを開き、公開の9項目を確認する。各カテゴリの Latest と Popular は B の該当プレイリストを指し、Oldest は動画 ID とプレイリスト ID を含む再生リンクになっている。
+
 ## レビュー運用
 
 E2Eテストが本書のケースを検証する。D01〜D03 は、アサーションと同じ実行内でレビュー画像を撮影する。各画像はケース・チャンネル・カテゴリ・並び順・公開範囲・経路・撮影場面の構造化メタデータを持つ。
 
-D03 は、チャンネルと対応デバイス・経路の組み合わせごとに1回確認する。Videos / Public / Latest のテストで、カテゴリを開く前に確認する。チャンネルhome でトグルによるメニューの開閉を確認する。ボタン表示の組合せ表どおりのエントリが所定の順序で並ぶこと、各エントリのリンク、全ボタンが同時に画面内に表示されることを確認する。メニューは公開のエントリを先に、メンバー限定のエントリを後に表示する。どちらのグループもカテゴリ順は Videos、Shorts、Streams とし、各カテゴリ内は Latest、Popular、Oldest の順に利用可能なエントリだけを表示する。閉じた状態と開いた状態を撮影し、メニュー外のクリックで閉じることを確認する。
+D03 は、チャンネルと対応デバイスの組合せごとに1回確認する。Videos / Public / Latest のテストで、カテゴリの URL を直接開く前に確認する。チャンネルホームでトグルによるメニューの開閉を確認する。ボタン表示の組合せ表どおりのエントリが所定の順序で並ぶこと、各エントリのリンク、全ボタンが同時に画面内に表示されることを確認する。メニューは公開のエントリを先に、メンバー限定のエントリを後に表示する。どちらのグループもカテゴリ順は Videos、Shorts、Streams とし、各カテゴリ内は Latest、Popular、Oldest の順に利用可能なエントリだけを表示する。閉じた状態と開いた状態を撮影し、メニュー外のクリックで閉じることを確認する。
 
-D01/D02 のうち、D03 を含む代表ケース、soft 経路、Members only の Popular ケースは、チャンネルhome を経由する経路全体を通る。ほかの hard ケースはカテゴリの URL を直接開く。対応する全経路でボタンの状態を確認し、表示される場合はリンクも確認する。カテゴリの状態は全経路で撮影する。hard のみ、表示されたボタンを押してリンク先を検証し、プレイリストを撮影する。ギャラリーには soft1・soft2 のプレイリストが検証対象外であることを表示する。アサーションと同じ実行内で viewport 全体を撮影する。スクリーンショットは操作順にテスト結果へ添付する。レビュー対象のtraceは成功時も失敗時も保持し、対象外のテストは失敗時のみtraceを保持する（`trace: "retain-on-failure"`）。モバイルはPixel 5縦向きviewportを維持する。
+D01・D02 では、ボタンの状態を確認し、カテゴリの状態を撮影する。ボタンが表示される場合はリンクを確認し、ボタンを押してリンク先を検証し、プレイリストを撮影する。
 
-D01・D02 の Public の Latest・Popular では、すべての経路で、ボタンのリンクに含まれるプレイリスト ID が対象チャンネル・カテゴリ・選択中の並び順に対応する ID と完全に一致することを確認する。hard ではさらに、ボタンを押すと同じ ID のプレイリストが開き、パネルに動画が1件以上表示されることを確認する。
+アサーションと同じ実行内で viewport 全体を撮影する。スクリーンショットは操作順にテスト結果へ添付する。レビュー対象のtraceは成功時も失敗時も保持し、対象外のテストは失敗時のみtraceを保持する（`trace: "retain-on-failure"`）。モバイルはPixel 5縦向きviewportを維持する。
 
-Public の Oldest では、YouTube が再生不可と示す動画を除き、選択したカテゴリの Oldest 一覧の先頭動画が、hard で開いたプレイリストの開始動画と一致することを確認する。
+D01・D02 の Public の Latest・Popular では、ボタンのリンクに含まれるプレイリスト ID が対象チャンネル・カテゴリ・選択中の並び順に対応する ID と完全に一致することを確認する。さらに、ボタンを押すと同じ ID のプレイリストが開き、パネルに動画が1件以上表示されることを確認する。
+
+Public の Oldest では、YouTube が再生不可と示す動画を除き、選択したカテゴリの Oldest 一覧の先頭動画が、ボタンで開いたプレイリストの開始動画と一致することを確認する。
 
 E2Eギャラリー（`e2e-gallery.html`）は同じ E2E実行のスクリーンショットを表示する。Playwright HTML reportからはスクリーンショットとtraceを参照できる。所有者はスクリーンショットで観測された振る舞いを判断する。アサーションの合否はスクリーンショットの見た目ではなく、ランナーのpass/failに従う。
 

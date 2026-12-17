@@ -8,17 +8,14 @@ import {
 
 import { attachEventWatcher, type EventWatcher } from "../fixture";
 import {
-  attachSearchResultsEvidence,
   membersPlaylistHref,
   PLAYLIST_PREFIXES,
   publicPlaylistHref,
   PUBLIC_OLDEST_LIST_ID,
   readChannelPageId,
-  SEARCH_REDRAW_ATTEMPTS,
   YtChannelPage,
   YtSearchPage,
   YtVideoPage,
-  type SearchResultsShape,
 } from "../utils";
 import {
   readFullDestinationPanel,
@@ -38,7 +35,7 @@ export type EvidenceCase = {
   category: CategoryKind;
   sort: SortKind;
   audience: Audience;
-  route: Route;
+  route: "hard";
 };
 export type EvidenceStage =
   | "home-closed"
@@ -49,14 +46,6 @@ export type EvidenceStage =
   | "members-button"
   | "members-hidden"
   | "members-destination";
-
-// How many times openHome may redraw the search and retry the soft channel
-// navigation. Under rapid repeated searches YouTube can serve results without
-// the channel card (YT-SPEC.md "Channel card loss under rapid repeated
-// queries"): the card is missing from the response, or vanishes between the
-// shape checks and the click (observed 2026-11-21). Each attempt re-issues
-// the same canonical search, so the SPEC transition contract is unchanged.
-const OPEN_HOME_ATTEMPTS = SEARCH_REDRAW_ATTEMPTS;
 
 export class PlayAllJourney {
   evidenceCase: EvidenceCase | undefined;
@@ -107,39 +96,16 @@ export class PlayAllJourney {
       .describe("Selected playlist row");
   }
 
-  async search(channel: string, route: Route) {
-    this.channel = channel;
-    await new YtSearchPage(this.page, this.watcher).search(
-      channel,
-      route === "hard" ? "hard" : "soft",
-    );
-  }
-
   async openHome(channel: string, route: Route) {
-    expect(channel).toBe(this.channel);
-    const soft = route !== "hard";
-    // The channel card can also vanish between the shape checks and the click
-    // (OPEN_HOME_ATTEMPTS): redraw the search and retry the whole soft route
-    // when that happens. Skips (lockup-only results) and every other failure
-    // propagate unchanged.
-    for (let attempt = 0; attempt < OPEN_HOME_ATTEMPTS; attempt++) {
-      if (soft) {
-        if (attempt > 0) await this.search(channel, route);
-        await this.expectSoftChannelTarget(channel, route);
-      }
-      const before = await this.watcher.captureNavigationBaseline();
-      try {
-        await new YtSearchPage(this.page, this.watcher).navigateToChannel(channel, route, {
-          click: humanClick,
-          card: true,
-        });
-        const after = await this.watcher.captureNavigationBaseline();
-        expect(after.docId === before.docId).toBe(soft);
-        break;
-      } catch (error) {
-        if (attempt === OPEN_HOME_ATTEMPTS - 1 || !isVerifiedTargetLoss(error)) throw error;
-      }
-    }
+    this.channel = channel;
+    const before = await this.watcher.captureNavigationBaseline();
+    await new YtSearchPage(this.page, this.watcher).navigateToChannel(channel, route, {
+      click: humanClick,
+      card: route === "soft1",
+      since: before,
+    });
+    const after = await this.watcher.captureNavigationBaseline();
+    expect(after.docId === before.docId).toBe(route !== "hard");
   }
 
   async openDirectCategory(channel: string, category: CategoryKind) {
@@ -153,39 +119,12 @@ export class PlayAllJourney {
       .toMatch(/^UC[\w-]{22}$/);
   }
 
-  // Redraws the search while the results render no channel target — only
-  // lockup rows, or nothing usable at all (YT-SPEC.md); skips with evidence
-  // when only lockup rows persist, throws when nothing renders.
-  private async expectSoftChannelTarget(channel: string, route: Route): Promise<void> {
-    const search = new YtSearchPage(this.page, this.watcher);
-    const target =
-      route === "soft2"
-        ? search.topVideoChannelNameButton(channel)
-        : search.channelThumbnailButton(channel);
-    let shape: SearchResultsShape = "target";
-    for (let attempt = 0; attempt < SEARCH_REDRAW_ATTEMPTS; attempt++) {
-      shape = await search.waitForChannelTarget(target);
-      if (shape === "target") break;
-      if (attempt < SEARCH_REDRAW_ATTEMPTS - 1) await this.search(channel, route);
-    }
-    if (shape === "lockup") {
-      await attachSearchResultsEvidence(this.testInfo, this.page, shape);
-      this.testInfo.skip(
-        true,
-        "YouTube served only lockup-shaped search results, whose channel links navigate by full page load; they offer no soft navigation target to a channel (YT-SPEC.md)",
-      );
-    }
-    if (shape === "target") return;
-    throw new Error(
-      `The search results rendered no channel target for the soft navigation. Results URL: ${this.page.url()}`,
-    );
-  }
-
   async openCategory(category: CategoryKind, route: Route) {
     this.category = category;
     const before = await this.watcher.captureNavigationBaseline();
     await this.channelPage.navigateToCategory(category, route === "hard" ? "hard" : "soft", true, {
       click: humanClick,
+      since: before,
     });
     const after = await this.watcher.captureNavigationBaseline();
     expect(after.docId === before.docId).toBe(route !== "hard");
@@ -197,6 +136,9 @@ export class PlayAllJourney {
   async selectSort(sort: SortKind) {
     this.sort = sort;
     await this.channelPage.navigateToSort(sort, {
+      onAlreadySelected: (label) => {
+        this.selectedSortLabel = label;
+      },
       click: async (locator) => {
         this.selectedSortLabel = (await locator.innerText()).trim();
         await humanClick(locator);
@@ -211,13 +153,18 @@ export class PlayAllJourney {
     if (await combo.count()) {
       await expect(combo).toHaveText(this.selectedSortLabel);
     } else {
-      await expect(
-        this.page
-          .locator(YoutubeDOM.SORT_BUTTON)
-          .nth(YoutubeDOM.sorts.indexOf(sort))
-          .describe("Selected sort chip"),
-      ).toHaveAttribute("aria-selected", "true");
+      await this.expectSelectedSortChip(sort);
     }
+  }
+
+  async expectSelectedSortChip(sort: SortKind) {
+    const chip = this.page
+      .locator(YoutubeDOM.SORT_BUTTON)
+      .filter({ visible: true })
+      .nth(YoutubeDOM.sorts.indexOf(sort))
+      .describe("Selected sort chip");
+    await expect(chip).toBeVisible();
+    await expect(chip).toHaveAttribute("aria-selected", "true");
   }
 
   async activateAudience(audience: Audience) {
@@ -269,6 +216,24 @@ export class PlayAllJourney {
         ? publicPlaylistHref(this.category, sort)
         : membersPlaylistHref(this.category, membersSort(sort));
     await expect(this.button(audience, sort)).toHaveAttribute("href", pattern, { timeout: 60_000 });
+  }
+
+  async expectPublicPlaylistLink(sort: "Latest" | "Popular") {
+    await this.expectButton("Public", sort);
+    await this.resolveChannelId();
+    return this.expectPublicPlaylistHref(this.button("Public", sort), this.category, sort);
+  }
+
+  private async expectPublicPlaylistHref(
+    link: Locator,
+    category: CategoryKind,
+    sort: "Latest" | "Popular",
+  ) {
+    const listId = PLAYLIST_PREFIXES.public[category][sort] + this.channelId.slice(2);
+    await expect(link).toHaveAttribute("href", `/playlist?list=${listId}&playnext=1`, {
+      timeout: 60_000,
+    });
+    return listId;
   }
 
   async saveGridIds(category: CategoryKind, sort: "Oldest", count: number) {
@@ -623,14 +588,18 @@ export class PlayAllJourney {
         `${entry.category} (${entry.audience === "Members only" ? "Members " : ""}${entry.sort})`,
     );
     await expect(this.menu.getByRole("link")).toHaveText(expected, { timeout: 60_000 });
-    for (const entry of entries) {
-      const name = `${entry.category} (${entry.audience === "Members only" ? "Members " : ""}${entry.sort})`;
-      const link = this.menu.getByRole("link", { name, exact: true }).describe(name);
+    for (const [index, entry] of entries.entries()) {
+      const link = this.menu.getByRole("link").nth(index).describe(expected[index]!);
+      await expect(link).toHaveAccessibleName(expected[index]!);
+      if (entry.audience === "Public" && entry.sort !== "Oldest") {
+        await this.expectPublicPlaylistHref(link, entry.category, entry.sort);
+        continue;
+      }
       const pattern =
         entry.audience === "Public"
           ? publicPlaylistHref(entry.category, entry.sort)
           : membersPlaylistHref(entry.category, membersSort(entry.sort));
-      await expect(link).toHaveAttribute("href", pattern);
+      await expect(link).toHaveAttribute("href", pattern, { timeout: 30_000 });
     }
   }
 
@@ -795,18 +764,4 @@ function membersSort(value: SortKind): "Latest" | "Oldest" {
 }
 export async function humanClick(locator: Locator) {
   await locator.click({ steps: 15, timeout: 15_000 });
-}
-
-// True when the channel target the shape checks verified moments earlier was
-// gone by click time (YT-SPEC.md "Channel card loss under rapid repeated
-// queries"): the click gave up within its timeout, or the re-check inside
-// navigateToChannel found only degraded shapes. This is the only recoverable
-// openHome failure; skips, assertions, and navigation failures propagate
-// unchanged.
-function isVerifiedTargetLoss(error: unknown): boolean {
-  if (!(error instanceof Error)) return false;
-  return (
-    /^locator\.click: Timeout \d+ms exceeded/.test(error.message) ||
-    error.message.includes("A soft navigation to the channel is impossible")
-  );
 }

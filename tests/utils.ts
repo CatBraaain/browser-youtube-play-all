@@ -354,7 +354,7 @@ export class YtSearchPage {
     const searchBox = this.page
       .locator("input.yt-searchbox-input")
       .describe("YouTube search input");
-    await searchBox.pressSequentially(searchWord, { delay: 120 });
+    await searchBox.pressSequentially(searchWord);
     await searchBox.press("Enter");
   }
 
@@ -410,7 +410,11 @@ export class YtSearchPage {
   public async navigateToChannel(
     channelName: string | null,
     navigation: "soft1" | "soft2" | "hard",
-    options: { click?: (locator: Locator) => Promise<void>; card?: boolean } = {},
+    options: {
+      click?: (locator: Locator) => Promise<void>;
+      card?: boolean;
+      since?: NavigationBaseline;
+    } = {},
   ) {
     // Search-result cards link channels either by handle (/@name) or by
     // legacy channel id (/channel/UC...), depending on the result.
@@ -418,7 +422,7 @@ export class YtSearchPage {
       channelName !== null
         ? new RegExp(`youtube\\.com/${escapeRegExp(channelName)}/?$`, "i")
         : /youtube\.com\/(@|channel\/)[^/?]*\/?$/i;
-    const since = await this.eventWatcher.captureNavigationBaseline(this.ytPage.NavigationEndEvent);
+    const since = options.since ?? (await this.eventWatcher.captureNavigationBaseline());
     switch (navigation) {
       case "soft1":
       case "soft2": {
@@ -532,11 +536,10 @@ export class YtVideoPage {
       .describe("Playlist video thumbnails")
       .evaluateAll(
         (links, n) =>
-          links
-            .slice(0, n)
-            .map(
-              (link) => new URL(link.getAttribute("href")!, location.href).searchParams.get("v")!,
-            ),
+          links.slice(0, n).map((link) => {
+            const url = new URL(link.getAttribute("href")!, location.href);
+            return url.searchParams.get("v")!;
+          }),
         n,
       );
   }
@@ -572,7 +575,7 @@ export class YtChannelPage {
     category: CategoryKind,
     navigation: "soft" | "hard",
     wait = true,
-    options: { click?: (locator: Locator) => Promise<void> } = {},
+    options: { click?: (locator: Locator) => Promise<void>; since?: NavigationBaseline } = {},
   ) {
     // Match by path so the pattern holds on www and m hosts alike. Channel
     // tabs expose no href (YT-SPEC.md); their identity is the endpoint URL in
@@ -582,7 +585,7 @@ export class YtChannelPage {
       `/${escapeRegExp(this.channelName)}/${category.toLowerCase()}/?$`,
       "i",
     );
-    const since = await this.eventWatcher.captureNavigationBaseline(this.ytPage.NavigationEndEvent);
+    const since = options.since ?? (await this.eventWatcher.captureNavigationBaseline());
     if (navigation === "hard") {
       // A hard navigation always re-commits the document, even when the URL
       // already matches: the URL alone does not prove the route is ready
@@ -748,7 +751,11 @@ export class YtChannelPage {
   //    YouTube guarantee). The response and render can arrive in either order.
   public async navigateToSort(
     sort: SortKind,
-    options: { timeout?: number; click?: (locator: Locator) => Promise<void> } = {},
+    options: {
+      timeout?: number;
+      click?: (locator: Locator) => Promise<void>;
+      onAlreadySelected?: (label: string) => void;
+    } = {},
   ) {
     const { timeout = 30_000 } = options;
     // One overall budget: every stage below derives its own deadline from the
@@ -762,29 +769,33 @@ export class YtChannelPage {
     const viaDropdown = (await this.page.locator(YoutubeDOM.SORT_COMBOBOX).count()) > 0;
     // The tap-command data can attach after the chip renders (mobile), so
     // poll for the token instead of reading it once.
-    let token: string | null = null;
+    let controlState: { token: string; selectedLabel?: string } | null;
     try {
-      const tokenHandle = await this.page.waitForFunction(
+      const handle = await this.page.waitForFunction(
         ({ viaDropdown, index, sortButtonSelector, comboboxSelector }) => {
           if (viaDropdown) {
-            const sheet = (
-              document.querySelector(comboboxSelector)?.closest("chip-view-model") as any
-            )?.data?.tapCommand?.innertubeCommand?.showSheetCommand?.panelLoadingStrategy
-              ?.inlineContent?.sheetViewModel?.content?.listViewModel?.listItems;
+            const combo = document.querySelector<HTMLElement>(comboboxSelector);
+            const sheet = (combo?.closest("chip-view-model") as any)?.data?.tapCommand
+              ?.innertubeCommand?.showSheetCommand?.panelLoadingStrategy?.inlineContent
+              ?.sheetViewModel?.content?.listViewModel?.listItems;
+            const item = sheet?.[index]?.listItemViewModel;
             const commands =
-              sheet?.[index]?.listItemViewModel?.rendererContext?.commandContext?.onTap
-                ?.innertubeCommand?.commandExecutorCommand?.commands ?? [];
-            return (
-              commands
-                .map((command: any) => command?.continuationCommand?.token ?? null)
-                .find(Boolean) ?? null
-            );
+              item?.rendererContext?.commandContext?.onTap?.innertubeCommand?.commandExecutorCommand
+                ?.commands ?? [];
+            const token = commands
+              .map((command: any) => command?.continuationCommand?.token)
+              .find(Boolean);
+            const label = item?.title?.content?.trim();
+            const selectedLabel =
+              item?.isSelected && combo?.innerText.trim() === label ? label : undefined;
+            return token ? { token, selectedLabel } : null;
           }
-          const chip = Array.from(document.querySelectorAll(sortButtonSelector))[index];
-          return (
-            (chip?.closest("chip-view-model") as any)?.data?.tapCommand?.innertubeCommand
-              ?.continuationCommand?.token ?? null
-          );
+          const chip = document.querySelectorAll<HTMLElement>(sortButtonSelector)[index];
+          const token = (chip?.closest("chip-view-model") as any)?.data?.tapCommand
+            ?.innertubeCommand?.continuationCommand?.token;
+          const selectedLabel =
+            chip?.getAttribute("aria-selected") === "true" ? chip.innerText.trim() : undefined;
+          return token ? { token, selectedLabel } : null;
         },
         {
           viaDropdown,
@@ -794,14 +805,19 @@ export class YtChannelPage {
         },
         { timeout: Math.min(10_000, remaining()) },
       );
-      token = (await tokenHandle.jsonValue()) as string | null;
+      controlState = await handle.jsonValue();
     } catch {
-      token = null;
+      controlState = null;
     }
-    if (token === null) {
+    if (!controlState) {
       throw new Error(
         `The ${sort} sort control exposes no continuation token; its browse response cannot be identified (fail closed)`,
       );
+    }
+    const { token, selectedLabel } = controlState;
+    if (selectedLabel && options.onAlreadySelected) {
+      options.onAlreadySelected(selectedLabel);
+      return;
     }
     // The response watcher is owned by this invocation: one listener and one
     // timer, both removed in the finally below on every exit. page.waitForResponse

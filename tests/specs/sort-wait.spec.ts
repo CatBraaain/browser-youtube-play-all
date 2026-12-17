@@ -1,6 +1,7 @@
 import { errors, expect, type Page, type Route } from "@playwright/test";
 
 import { ytTest } from "../fixture";
+import { PlayAllJourney } from "../helpers/play-all-journey";
 import { YtChannelPage } from "../utils";
 
 // Synthetic channel pages served under https://synthetic.test — no live
@@ -158,6 +159,20 @@ ytTest(
       "href",
       "/watch?v=BBBBBBBBBBB",
     );
+  },
+);
+
+ytTest(
+  "the journey keeps an already selected sort without clicking it again",
+  async ({ page, eventWatcher }, testInfo) => {
+    await page.route(
+      "https://synthetic.test/**",
+      routePage(sortPage({ 0: { token: "sort-latest" } })),
+    );
+    await page.goto("https://synthetic.test/@example/videos");
+    const journey = new PlayAllJourney(page, eventWatcher, testInfo);
+    await journey.selectSort("Latest");
+    await journey.expectSort("Latest");
   },
 );
 

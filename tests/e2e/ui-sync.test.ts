@@ -1,17 +1,17 @@
-import { expect, type Page } from "@playwright/test";
+import { expect } from "@playwright/test";
 
 import { YoutubeDOM } from "@/entrypoints/play-all-button.content/youtube-dom";
 
-import { attachEventWatcher, ytxTest, type EventWatcher } from "../fixture";
+import { attachEventWatcher, ytxTest } from "../fixture";
+import { PlayAllJourney, type Route } from "../helpers/play-all-journey";
 import {
-  PLAYLIST_PREFIXES,
+  SEARCH_REDRAW_ATTEMPTS,
   YtChannelPage,
   YtPage,
   YtSearchPage,
   attachSearchResultsEvidence,
-  publicPlaylistHref,
-  readChannelPageId,
 } from "../utils";
+import { publicMenuEntries } from "./combinations";
 
 const firstChannel = "@Microsoft";
 const secondChannel = "@YouTube";
@@ -75,118 +75,94 @@ ytxTest("follows the selected sort", async ({ page, eventWatcher }) => {
   ).toHaveText("Play All (Popular)");
 });
 
-ytxTest(
-  "replaces the previous channel's UI when navigating to another channel",
-  async ({ page }, testInfo) => {
-    // The scenario depends on external YouTube state: search results sometimes
-    // come back without the channel card, and no amount of waiting fixes that.
-    // Retry only card-less results, starting each attempt on a fresh tab.
-    const runScenario = async (scenarioPage: Page, scenarioWatcher: EventWatcher) => {
-      const first = new YtChannelPage(firstChannel, scenarioPage, scenarioWatcher);
-      // wait = true completes the initial load's route transition (scoped
-      // navigation wait), so the UI below observes a settled route.
-      await first.navigateToCategory("Videos", "hard");
-      const firstHref = await scenarioPage
-        .locator(".play-all-btn.latest")
-        .describe("Play All Latest button")
-        .getAttribute("href");
-      expect(firstHref).toBeTruthy();
-
-      const search = new YtSearchPage(scenarioPage, scenarioWatcher);
-      await search.openSearchForm();
-      // Arm the baseline before submitting so only the search transition's
-      // navigation-end satisfies the wait below, not an earlier firing.
-      const searchSince = await scenarioWatcher.captureNavigationBaseline();
-      await search.submitQuery(secondChannel);
-      await expect(scenarioPage).toHaveURL(/\/results\?/);
-      // A visible card does not mean the search transition finished; YouTube can
-      // still swallow clicks until yt-navigate-finish (see YT-SPEC.md).
-      await scenarioWatcher.waitForNavigationEnd({ since: searchSince });
-      // A missing target is YouTube-side variance; retry the scenario on a fresh tab.
-      const shape = await search.waitForChannelTarget(
-        search.topVideoChannelThumbnailButton(secondChannel),
-      );
-      if (shape !== "target") {
-        await attachSearchResultsEvidence(testInfo, scenarioPage, shape);
-        return false;
-      }
-      // soft1 also completes the channel transition's navigation-end wait; the
-      // tab click below must run outside the swallowed-click window (YT-SPEC.md).
-      await search.navigateToChannel(secondChannel, "soft1");
-      const second = new YtChannelPage(secondChannel, scenarioPage, scenarioWatcher);
-      await second.navigateToCategory("Videos", "soft", false);
-      await expect(scenarioPage).toHaveURL(/youtube\.com\/@YouTube\/videos\/?$/i);
-
-      const button = scenarioPage
-        .locator(".play-all-btn.videos.latest")
-        .describe("Videos Latest Play All button");
-      await expect(
-        scenarioPage.locator(YoutubeDOM.SORT_BUTTON).first().describe("Latest sort chip"),
-      ).toHaveAttribute("aria-selected", "true");
-      await expect(button).toHaveCount(1);
-      await expect(button).toHaveText("Play All (Latest)");
-      await expect(button).not.toHaveAttribute("href", firstHref!);
-      const dropdown = scenarioPage.locator(".play-all-btns").describe("Play All dropdown");
-      await expect(dropdown).toHaveCount(1, { timeout: 30_000 });
-
-      // Not being the previous href is not enough: a well-formed href for the
-      // wrong channel would pass a format check. The page itself declares the
-      // channel id, so the button href is compared against it.
-      await expect
-        .poll(() => readChannelPageId(scenarioPage), { timeout: 30_000 })
-        .toMatch(/^UC[\w-]{22}$/);
-      const channelIdSuffix = (await readChannelPageId(scenarioPage)).slice(2);
-      await expect(button).toHaveAttribute(
-        "href",
-        new RegExp(`^/playlist\\?list=UULF${channelIdSuffix}&playnext=1$`),
-        { timeout: 30_000 },
-      );
-
-      // The previous check covered only the Videos (Latest) menu entry, so a
-      // stale href in any other entry passed silently. Open the menu and
-      // check all nine entries through their role.
-      const menu = dropdown.locator(":scope > div").describe("Play All menu");
-      await dropdown.locator("button").describe("Play All menu toggle").click();
-      await expect(menu).toBeVisible();
-      await expect(dropdown.locator("a")).toHaveCount(9, { timeout: 30_000 });
-      for (const category of ["Videos", "Shorts", "Streams"] as const) {
-        for (const sort of ["Latest", "Popular"] as const) {
-          await expect(
-            dropdown
-              .getByRole("link", { name: `${category} (${sort})`, exact: true })
-              .describe(`${category} ${sort} menu link`),
-          ).toHaveAttribute(
-            "href",
-            new RegExp(
-              `^/playlist\\?list=${PLAYLIST_PREFIXES.public[category][sort]}${channelIdSuffix}&playnext=1$`,
-            ),
-            { timeout: 30_000 },
-          );
+for (const route of ["soft1", "soft2"] as const) {
+  ytxTest(
+    `S01: replaces the previous channel's UI without reloading via ${route}`,
+    async ({ context, isMobile }, testInfo) => {
+      ytxTest.skip(isMobile && route === "soft2", "The channel name route is desktop-only");
+      const missedShapes = [];
+      for (let attempt = 0; attempt < SEARCH_REDRAW_ATTEMPTS; attempt++) {
+        const page = await context.newPage();
+        try {
+          const journey = new PlayAllJourney(page, await attachEventWatcher(page), testInfo);
+          const shape = await verifyChannelChange(journey, route);
+          if (shape === "target") return;
+          missedShapes.push(shape);
+        } finally {
+          await page.close();
         }
-        await expect(
-          dropdown
-            .getByRole("link", { name: `${category} (Oldest)`, exact: true })
-            .describe(`${category} Oldest menu link`),
-        ).toHaveAttribute("href", publicPlaylistHref(category, "Oldest"), { timeout: 30_000 });
       }
-      return true;
-    };
+      testInfo.skip(
+        missedShapes.every((shape) => shape === "lockup"),
+        "YouTube served only lockup results, whose channel links reload the page",
+      );
+      throw new Error(
+        `No ${route} target for ${secondChannel} after repeated searches: ${missedShapes.join(", ")}`,
+      );
+    },
+  );
+}
 
-    for (let attempt = 0; attempt < 3; attempt++) {
-      const retryPage = await page.context().newPage();
-      try {
-        const retryWatcher = await attachEventWatcher(retryPage);
-        if (await runScenario(retryPage, retryWatcher)) return;
-      } finally {
-        await retryPage.close();
-      }
-    }
-    testInfo.skip(
-      true,
-      "YouTube search results never included the channel card; not an extension defect",
-    );
-  },
-);
+async function verifyChannelChange(journey: PlayAllJourney, route: Exclude<Route, "hard">) {
+  const { page, watcher, testInfo } = journey;
+  const firstListId = await ytxTest.step(
+    `Load ${firstChannel} Videos directly and verify Latest`,
+    async () => {
+      await journey.openDirectCategory(firstChannel, "Videos");
+      await journey.expectSelectedSortChip("Latest");
+      return journey.expectPublicPlaylistLink("Latest");
+    },
+  );
+  const { docId } = await watcher.captureNavigationBaseline();
+  expect(docId).not.toBe("");
+
+  const search = new YtSearchPage(page, watcher);
+  const shape = await ytxTest.step(`Search for ${secondChannel} without reloading`, async () => {
+    await search.openSearchForm();
+    const since = await watcher.captureNavigationBaseline();
+    await search.submitQuery(secondChannel);
+    await watcher.waitForNavigationEnd({
+      since,
+      expectedUrl: { pathname: "/results", searchParams: { search_query: secondChannel } },
+    });
+    expect((await watcher.captureNavigationBaseline()).docId).toBe(docId);
+    const target =
+      route === "soft1"
+        ? search.channelThumbnailButton(secondChannel)
+        : search.topVideoChannelNameButton(secondChannel);
+    return search.waitForChannelTarget(target);
+  });
+  if (shape !== "target") {
+    await attachSearchResultsEvidence(testInfo, page, shape);
+    return shape;
+  }
+
+  await ytxTest.step(
+    `Open ${secondChannel} via the channel ${route === "soft1" ? "thumbnail" : "name"}`,
+    async () => {
+      await journey.openHome(secondChannel, route);
+      expect((await watcher.captureNavigationBaseline()).docId).toBe(docId);
+    },
+  );
+  await ytxTest.step("Open Videos and verify the new Latest playlist", async () => {
+    await journey.openCategory("Videos", route);
+    expect((await watcher.captureNavigationBaseline()).docId).toBe(docId);
+    await journey.expectCategory(secondChannel, "Videos");
+    await journey.expectSelectedSortChip("Latest");
+    const secondListId = await journey.expectPublicPlaylistLink("Latest");
+    expect(secondListId).not.toBe(firstListId);
+  });
+  await ytxTest.step("Open the menu and verify all nine public links", async () => {
+    const dropdown = page.locator(".play-all-btns").describe("Play All dropdown");
+    await expect(dropdown).toHaveCount(1, { timeout: 30_000 });
+    await expect(journey.menu).toHaveCount(1);
+    await journey.toggle.click();
+    await expect(journey.menu).toBeVisible();
+    await expect(dropdown.locator("a")).toHaveCount(publicMenuEntries.length, { timeout: 30_000 });
+    await journey.expectMenuEntries(publicMenuEntries);
+  });
+  return shape;
+}
 
 ytxTest("does not show extension UI on a watch page", async ({ page, eventWatcher }) => {
   const channel = new YtChannelPage(firstChannel, page, eventWatcher);
