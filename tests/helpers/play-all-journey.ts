@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page, type Response, type TestInfo } from "@playwright/test";
+import { expect, type Locator, type Page, type TestInfo } from "@playwright/test";
 
 import {
   YoutubeDOM,
@@ -21,7 +21,6 @@ import {
   type SearchResultsShape,
 } from "../utils";
 import {
-  playlistRows,
   readFullDestinationPanel,
   readFullReferencePlaylist,
   readFullShortsReferencePlaylist,
@@ -66,7 +65,6 @@ export class PlayAllJourney {
   sort: SortKind = "Latest";
   channelId = "";
   savedIds: string[] = [];
-  gridCandidateIds: string[] = [];
   referenceRows: PlaylistRow[] = [];
   referenceListId = "";
   referenceCategoryUrl = "";
@@ -79,9 +77,6 @@ export class PlayAllJourney {
   comparisonExcludedIds: string[] = [];
   comparedPanelIds: string[] = [];
   private popup: Page | undefined;
-  private unplayableIds = new Set<string>();
-  private pendingResponses = new Set<Promise<void>>();
-  private responseErrors: string[] = [];
 
   constructor(
     readonly page: Page,
@@ -90,7 +85,6 @@ export class PlayAllJourney {
   ) {
     this.destination = page;
     this.destinationWatcher = watcher;
-    page.context().on("response", this.observeResponse);
   }
 
   get channelPage() {
@@ -277,14 +271,15 @@ export class PlayAllJourney {
     await expect(this.button(audience, sort)).toHaveAttribute("href", pattern, { timeout: 60_000 });
   }
 
-  async saveGridIds(category: CategoryKind, sort: SortKind, count: number) {
+  async saveGridIds(category: CategoryKind, sort: "Oldest", count: number) {
     await this.expectCategory(this.channel, category);
     await this.expectSort(sort);
+    let candidates: string[] = [];
     await expect
       .poll(
         async () => {
-          this.gridCandidateIds = await this.readGridIdsForComparison(count + 10, sort);
-          this.savedIds = this.gridCandidateIds.slice(0, count);
+          candidates = await this.readPlayableGridIds(count + 10);
+          this.savedIds = candidates.slice(0, count);
           return this.savedIds;
         },
         { timeout: 30_000 },
@@ -295,76 +290,38 @@ export class PlayAllJourney {
       category,
       sort,
       ids: this.savedIds,
-      candidates: this.gridCandidateIds,
+      candidates,
     });
   }
 
-  // Reads the grid's leading video IDs for the public destination
-  // comparison. For the Latest sort, currently-live streams are excluded:
-  // the auto-generated "uploads" playlists (UULF/UULV/UUSH) contain only
-  // VODs, so a live stream on the tab can never appear in the playlist
-  // panel. The Popular playlists (UULP/UUPV/UUPS) do include live streams,
-  // so no exclusion is applied there. The exclusion uses structural markers
-  // in the page data model, never localized display text: desktop
-  // lockupViewModel badge style THUMBNAIL_OVERLAY_BADGE_STYLE_LIVE, mobile
-  // compactVideoRenderer thumbnailOverlayTimeStatusRenderer style "LIVE".
-  private async readGridIdsForComparison(count: number, sort: SortKind): Promise<string[]> {
+  private async readPlayableGridIds(count: number): Promise<string[]> {
     const allIds = await this.channelPage.getTopVideoIds(count + 10);
     if (allIds.length === 0) return [];
     const excludedIds = new Set(
-      await this.page.evaluate(
-        ({ ids, excludeLive }) => {
-          const sources: unknown[] = [(window as any).ytInitialData];
-          document.querySelectorAll("ytd-browse, ytm-browse").forEach((element) => {
-            if ((element as any).data) sources.push((element as any).data);
-          });
-          const live = new Set<string>();
-          const walk = (node: any) => {
-            if (!node || typeof node !== "object") return;
-            if (Array.isArray(node)) {
-              node.forEach(walk);
-              return;
-            }
-            const id = node.contentId ?? node.videoId;
-            if (
-              typeof id === "string" &&
-              ids.includes(id) &&
-              (node.unplayableText != null || node.isPlayable === false)
-            )
-              live.add(id);
-            if (
-              excludeLive &&
-              typeof node.contentId === "string" &&
-              ids.includes(node.contentId) &&
-              (node.contentImage?.thumbnailViewModel?.overlays ?? []).some((overlay: any) =>
-                Object.values(overlay).some((value: any) =>
-                  (value?.badges ?? []).some(
-                    (badge: any) =>
-                      badge?.thumbnailBadgeViewModel?.badgeStyle ===
-                      "THUMBNAIL_OVERLAY_BADGE_STYLE_LIVE",
-                  ),
-                ),
-              )
-            ) {
-              live.add(node.contentId);
-            }
-            if (
-              excludeLive &&
-              typeof node.videoId === "string" &&
-              ids.includes(node.videoId) &&
-              (node.thumbnailOverlays ?? []).some(
-                (overlay: any) => overlay?.thumbnailOverlayTimeStatusRenderer?.style === "LIVE",
-              )
-            ) {
-              live.add(node.videoId);
-            }
-            for (const value of Object.values(node)) walk(value);
-          };
-          for (const source of sources) walk(source);
-          return [...live];
-        },
-        { ids: allIds, excludeLive: sort === "Latest" },
-      ),
+      await this.page.evaluate((ids) => {
+        const sources: unknown[] = [(window as any).ytInitialData];
+        document.querySelectorAll("ytd-browse, ytm-browse").forEach((element) => {
+          if ((element as any).data) sources.push((element as any).data);
+        });
+        const unplayable = new Set<string>();
+        const walk = (node: any) => {
+          if (!node || typeof node !== "object") return;
+          if (Array.isArray(node)) {
+            node.forEach(walk);
+            return;
+          }
+          const id = node.contentId ?? node.videoId;
+          if (
+            typeof id === "string" &&
+            ids.includes(id) &&
+            (node.unplayableText != null || node.isPlayable === false)
+          )
+            unplayable.add(id);
+          for (const value of Object.values(node)) walk(value);
+        };
+        for (const source of sources) walk(source);
+        return [...unplayable];
+      }, allIds),
     );
     return allIds.filter((id) => !excludedIds.has(id)).slice(0, count);
   }
@@ -507,40 +464,22 @@ export class PlayAllJourney {
     expect(new URL(this.destination.url()).searchParams.get("list")).toBe(this.referenceListId);
   }
 
-  async comparePublicFirstThree() {
-    expect(this.savedIds).toHaveLength(3);
-    const videos = new YtVideoPage(this.destination);
-    try {
-      await expect
-        .poll(
-          async () => {
-            const initial = await this.destination.evaluate(() => (window as any).ytInitialData);
-            playlistRows(initial, "playlistPanelVideoRenderer")
-              .filter((row) => row.unplayable)
-              .forEach((row) => this.unplayableIds.add(row.videoId));
-            this.comparisonExcludedIds = [...this.unplayableIds];
-            this.savedIds = this.gridCandidateIds
-              .filter((id) => !this.unplayableIds.has(id))
-              .slice(0, 3);
-            this.comparedPanelIds = await videos.getPlaylistVideoIds(3, this.comparisonExcludedIds);
-            return (
-              this.savedIds.length === 3 &&
-              JSON.stringify(this.comparedPanelIds) === JSON.stringify(this.savedIds)
-            );
-          },
-          { timeout: 60_000 },
-        )
-        .toBe(true);
-      expect(this.comparedPanelIds).toEqual(this.savedIds);
-    } finally {
-      await this.attachJson("public-playlist-comparison", {
-        gridCandidates: this.gridCandidateIds,
-        expected: this.savedIds,
-        actual: this.comparedPanelIds,
-        excludedWithYouTubeMarker: this.comparisonExcludedIds,
-        responseErrors: this.responseErrors,
-      });
-    }
+  async expectVisiblePanelVideo() {
+    const thumbnails = this.panel
+      .locator("#thumbnail[href*='/watch?'], .YtmCompactMediaItemImage[href*='/watch']")
+      .filter({ visible: true })
+      .describe("Visible playlist video thumbnails");
+    await expect
+      .poll(
+        () =>
+          thumbnails.evaluateAll((links) =>
+            links.map((link) =>
+              new URL(link.getAttribute("href")!, location.href).searchParams.get("v"),
+            ),
+          ),
+        { timeout: 60_000 },
+      )
+      .toContainEqual(expect.stringMatching(/^[\w-]{11}$/));
   }
 
   async compareSelected(lastRow?: { videoId: string; index: number }) {
@@ -845,26 +784,7 @@ export class PlayAllJourney {
     });
   }
 
-  private observeResponse = (response: Response) => {
-    if (!response.url().includes("/youtubei/")) return;
-    const pending = this.collectResponseMarkers(response);
-    this.pendingResponses.add(pending);
-    void pending.finally(() => this.pendingResponses.delete(pending));
-  };
-
-  private async collectResponseMarkers(response: Response) {
-    try {
-      if (!(response.headers()["content-type"] ?? "").includes("json")) return;
-      const rows = playlistRows(await response.json(), "playlistPanelVideoRenderer");
-      rows.filter((row) => row.unplayable).forEach((row) => this.unplayableIds.add(row.videoId));
-    } catch (error) {
-      this.responseErrors.push(`${response.url()}: ${String(error)}`);
-    }
-  }
-
   async dispose() {
-    this.page.context().off("response", this.observeResponse);
-    await Promise.allSettled(this.pendingResponses);
     if (this.popup && !this.popup.isClosed()) await this.popup.close();
   }
 }

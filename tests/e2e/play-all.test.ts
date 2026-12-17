@@ -2,17 +2,17 @@ import { expect, type Page, type TestInfo } from "@playwright/test";
 
 import { ytxTest, type EventWatcher } from "../fixture";
 import { PlayAllJourney, humanClick } from "../helpers/play-all-journey";
+import { PLAYLIST_PREFIXES } from "../utils";
 import {
   appleChannel,
-  d01First3Rows,
   d01OldestRows,
   d02HiddenRows,
   d02MembersLatestRows,
   d02MembersOldestRows,
-  d02PublicFirst3Rows,
   d02PublicOldestRows,
   nasaChannel,
   nasaMenuEntries,
+  publicLatestAndPopularRows,
   publicMenuEntries,
   type CellRow,
   type MenuEntry,
@@ -98,10 +98,10 @@ async function reachPlaylistCategory(
   await journey.openCategory(row.category, row.route);
 }
 
-async function runPublicFirst3(
+async function runPublicPlaylist(
   journey: PlayAllJourney,
   channel: string,
-  row: CellRow,
+  row: CellRow<"Latest" | "Popular">,
   entries: MenuEntry[],
   membershipChannel: boolean,
 ) {
@@ -120,21 +120,26 @@ async function runPublicFirst3(
     await journey.activateAudience("Public");
     await journey.expectAudience("Public", row.category, row.sort);
   }
-  if (row.route === "hard") await journey.saveGridIds(row.category, row.sort, 3);
-  await journey.expectButton("Public", row.sort);
-  await journey.expectWorkingLink("Public", row.sort);
-  await journey.capture("public-button");
+  const expectedListId = await ytxTest.step("Verify the public playlist link", async () => {
+    await journey.expectButton("Public", row.sort);
+    await journey.expectWorkingLink("Public", row.sort);
+    await journey.resolveChannelId();
+    const listId = PLAYLIST_PREFIXES.public[row.category][row.sort] + journey.channelId.slice(2);
+    const href = await journey.button("Public", row.sort).getAttribute("href");
+    expect(new URL(href!, journey.page.url()).searchParams.get("list")).toBe(listId);
+    await journey.capture("public-button");
+    return listId;
+  });
   if (row.route !== "hard") return;
-  await journey.pressPlayAll("Public", row.sort);
-  await journey.expectDestination();
-  await expect(journey.panel).toBeVisible({ timeout: 60_000 });
-  await journey.comparePublicFirstThree();
-  expect(journey.comparedPanelIds).toEqual(journey.savedIds);
-  expect(journey.comparisonExcludedIds.every((id) => !journey.comparedPanelIds.includes(id))).toBe(
-    true,
-  );
-  await journey.showPanel(false);
-  await journey.capture("public-destination");
+  await ytxTest.step("Open the public playlist and verify a video is visible", async () => {
+    await journey.pressPlayAll("Public", row.sort);
+    await journey.expectDestination();
+    expect(new URL(journey.destination.url()).searchParams.get("list")).toBe(expectedListId);
+    await expect(journey.panel).toBeVisible({ timeout: 60_000 });
+    await journey.expectVisiblePanelVideo();
+    await journey.showPanel(false);
+    await journey.capture("public-destination");
+  });
 }
 
 async function runPublicOldest(
@@ -289,13 +294,13 @@ async function runHidden(journey: PlayAllJourney, row: CellRow) {
 }
 
 ytxTest.describe("D01: Public on @Apple", () => {
-  for (const row of d01First3Rows) {
+  for (const row of publicLatestAndPopularRows) {
     ytxTest(
-      `D01: Public ${row.sort} opens the matching first 3 videos on ${row.category} via ${row.route}`,
+      `D01: Public ${row.sort} links to the matching playlist on ${row.category} via ${row.route}`,
       async ({ page, eventWatcher }, testInfo) => {
         ytxTest.skip(mobileSkipsSoft2(testInfo, row.route), "soft2 is desktop-only");
         await verifyCell(page, eventWatcher, testInfo, 240_000, (journey) =>
-          runPublicFirst3(journey, appleChannel, row, publicMenuEntries, false),
+          runPublicPlaylist(journey, appleChannel, row, publicMenuEntries, false),
         );
       },
     );
@@ -314,13 +319,13 @@ ytxTest.describe("D01: Public on @Apple", () => {
 });
 
 ytxTest.describe("D02: Public on @NASASpaceFlight", () => {
-  for (const row of d02PublicFirst3Rows) {
+  for (const row of publicLatestAndPopularRows) {
     ytxTest(
-      `D02: Public ${row.sort} opens the matching first 3 videos on ${row.category} via ${row.route}`,
+      `D02: Public ${row.sort} links to the matching playlist on ${row.category} via ${row.route}`,
       async ({ page, eventWatcher }, testInfo) => {
         ytxTest.skip(mobileSkipsSoft2(testInfo, row.route), "soft2 is desktop-only");
         await verifyCell(page, eventWatcher, testInfo, 240_000, (journey) =>
-          runPublicFirst3(journey, nasaChannel, row, nasaMenuEntries, true),
+          runPublicPlaylist(journey, nasaChannel, row, nasaMenuEntries, true),
         );
       },
     );

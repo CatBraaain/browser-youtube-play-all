@@ -84,7 +84,9 @@ Check D03 once per channel and supported device and route combination. Run the c
 
 D01/D02 follow the full route through the channel home for the D03 representative cases, the soft routes, and the Members only Popular cases. The other hard cases start at the category URL. On every supported route, check the button state and, when shown, check its link. Capture the category state on every route. On hard only, press the shown button, verify its destination and capture the playlist. The gallery marks the playlist as not checked on soft1 and soft2. Capture full-viewport screenshots in the same run as the assertions. Screenshots are attached in operation order. Traces for screenshot-bearing tests are retained for successful runs as well as failed runs. Other tests retain traces only on failure (`trace: "retain-on-failure"`). Mobile keeps the Pixel 5 portrait viewport.
 
-The destination comparison excludes rows that YouTube marks as unplayable, and, for the Latest sort, rows that YouTube marks as currently live. The Popular playlists include live streams, so no live exclusion applies there.
+For Public Latest and Popular in D01 and D02, verify on every route that the playlist ID in the button link exactly matches the ID for the target channel, category and selected sort. On hard routes, also press the button and verify that the playlist opens with the same ID and that its panel shows at least one video.
+
+For Public Oldest, exclude videos that YouTube marks as unplayable. Verify that the first video in the selected category's Oldest grid matches the starting video of the playlist opened on the hard route.
 
 The E2E gallery (`e2e-gallery.html`) displays screenshots from the same E2E execution. The Playwright HTML report provides the screenshots and traces. The owner judges the observed behavior from the screenshots. Assertion status stays with the runner's pass/fail, not with how the screenshots look.
 

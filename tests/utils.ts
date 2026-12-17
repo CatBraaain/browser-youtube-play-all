@@ -526,38 +526,19 @@ export class YtVideoPage {
     return this.page.locator("#upload-info [href]").first().describe("Video owner channel name");
   }
 
-  public async getPlaylistVideoIds(n: number = 3, exclude: string[] = []): Promise<string[]> {
-    const locator = this.page
+  public async getPlaylistVideoIds(n: number): Promise<string[]> {
+    return await this.page
       .locator("#playlist #thumbnail[href*='/watch?'],.YtmCompactMediaItemImage[href*='/watch']")
-      .describe("Playlist video thumbnails");
-    return await locator.evaluateAll(
-      (
-        links,
-        {
-          n,
-          exclude,
-        }: {
-          n: number;
-          exclude: string[];
-        },
-      ) => {
-        // Rows YouTube itself marks unplayable are
-        // skipped before the first-n cut; with an empty exclusion list this
-        // is identical to slicing the first n links.
-        const excluded = new Set(exclude);
-        const picked: string[] = [];
-        for (const link of links) {
-          if (picked.length >= n) break;
-          const id = new URL(
-            `https://www.youtube.com${link.getAttribute("href")!}`,
-          ).searchParams.get("v")!;
-          if (excluded.has(id)) continue;
-          picked.push(id);
-        }
-        return picked;
-      },
-      { n, exclude },
-    );
+      .describe("Playlist video thumbnails")
+      .evaluateAll(
+        (links, n) =>
+          links
+            .slice(0, n)
+            .map(
+              (link) => new URL(link.getAttribute("href")!, location.href).searchParams.get("v")!,
+            ),
+        n,
+      );
   }
 
   public async getPlaylistSelectedVideoId(): Promise<string | null> {

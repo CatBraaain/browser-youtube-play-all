@@ -3,34 +3,32 @@ export type Category = "Videos" | "Shorts" | "Streams";
 export type Sort = "Latest" | "Popular" | "Oldest";
 export type Audience = "Public" | "Members only";
 
-export type CellRow = { route: Route; category: Category; sort: Sort };
+export type CellRow<S extends Sort = Sort> = { route: Route; category: Category; sort: S };
 export type MenuEntry = { audience: Audience; category: Category; sort: Sort };
 
 const routes: Route[] = ["hard", "soft1", "soft2"];
 const categories: Category[] = ["Videos", "Shorts", "Streams"];
-const first3Sorts: Sort[] = ["Latest", "Popular"];
 const allSorts: Sort[] = ["Latest", "Popular", "Oldest"];
 const membersCategories: Category[] = ["Videos", "Shorts", "Streams"];
 const membersSorts: Sort[] = ["Latest", "Oldest"];
 
-function cells(sorts: Sort[], cats: Category[] = categories): [Category, Sort][] {
-  return cats.flatMap((category) => sorts.map((sort) => [category, sort] as [Category, Sort]));
+function cells<S extends Sort>(sorts: S[], cats: Category[] = categories): [Category, S][] {
+  return cats.flatMap((category) => sorts.map((sort): [Category, S] => [category, sort]));
 }
 
-function rows(combinations: [Category, Sort][]): CellRow[] {
+function rows<S extends Sort>(combinations: [Category, S][]): CellRow<S>[] {
   return routes.flatMap((route) =>
     combinations.map(([category, sort]) => ({ route, category, sort })),
   );
 }
 
 // D01 (@Apple, Public only): every category x sort x route.
-export const d01First3Rows = rows(cells(first3Sorts));
+export const publicLatestAndPopularRows = rows(cells(["Latest", "Popular"]));
 export const d01OldestRows = rows(cells(["Oldest"]));
 
 // D02 (@NASASpaceFlight): Public rows mirror D01's grid; Members-only rows
 // cover the shown cells (every category x Latest/Oldest) and the hidden
 // cells (Popular: members-only playlists have no Popular variant).
-export const d02PublicFirst3Rows = rows(cells(first3Sorts));
 export const d02PublicOldestRows = rows(cells(["Oldest"]));
 
 export const d02MembersLatestRows = rows(cells(["Latest"], membersCategories));
