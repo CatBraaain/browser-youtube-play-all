@@ -31,7 +31,11 @@ export default defineConfig({
   workers: 2,
   fullyParallel: true,
   use: { trace: "retain-on-failure" },
-  reporter: [["list"], ["html", { open: "never" }]],
+  reporter: [
+    ["list"],
+    ["html", { open: "never" }],
+    ["json", { outputFile: "test-results/report.json" }],
+  ],
   projects: [
     ...[DesktopChrome, MobileChrome, DesktopFirefox].map(({ name, device }) => ({
       name: `${name}-spec`,
